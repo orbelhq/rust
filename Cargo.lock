@@ -784,7 +784,7 @@ dependencies = [
 [[package]]
 name = "orbel"
 version = "0.1.0"
-source = "git+https://github.com/orbelhq/rust-framework?rev=9e766f04ceb44978e12d5c88078bfb4fc4bc62bd#9e766f04ceb44978e12d5c88078bfb4fc4bc62bd"
+source = "git+https://github.com/orbelhq/rust-framework?rev=feb2a6726e5b6af6ba9ed3e533a0f694dd784a31#feb2a6726e5b6af6ba9ed3e533a0f694dd784a31"
 dependencies = [
  "base64",
  "bytes",
@@ -811,7 +811,7 @@ dependencies = [
 [[package]]
 name = "orbel-check"
 version = "0.1.0"
-source = "git+https://github.com/orbelhq/rust-framework?rev=9e766f04ceb44978e12d5c88078bfb4fc4bc62bd#9e766f04ceb44978e12d5c88078bfb4fc4bc62bd"
+source = "git+https://github.com/orbelhq/rust-framework?rev=feb2a6726e5b6af6ba9ed3e533a0f694dd784a31#feb2a6726e5b6af6ba9ed3e533a0f694dd784a31"
 dependencies = [
  "proc-macro2",
  "syn 3.0.10",
@@ -821,7 +821,7 @@ dependencies = [
 [[package]]
 name = "orbel-macros"
 version = "0.1.0"
-source = "git+https://github.com/orbelhq/rust-framework?rev=9e766f04ceb44978e12d5c88078bfb4fc4bc62bd#9e766f04ceb44978e12d5c88078bfb4fc4bc62bd"
+source = "git+https://github.com/orbelhq/rust-framework?rev=feb2a6726e5b6af6ba9ed3e533a0f694dd784a31#feb2a6726e5b6af6ba9ed3e533a0f694dd784a31"
 dependencies = [
  "proc-macro2",
  "quote",

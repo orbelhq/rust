@@ -86,8 +86,8 @@ To add an endpoint:
    the request (`Path`, `Query`, `Paging`, `Target`, `Precondition`, `Body`). It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `routes`: `.tool("List the users")` after it also offers it to AI agents on `POST /mcp`,
-   once its handler checks who calls. Its test in `tests/` calls it with `orbel::testing::Client`.
+4. Its route is one line of `routes`, with `.summary("List the users")` after it, for the OpenAPI document. `.mcp()`
+   also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
 
 - The interface layer calls the application layer, never the reverse; the application layer knows nothing of
   HTTP.

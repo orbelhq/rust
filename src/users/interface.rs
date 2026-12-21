@@ -17,7 +17,17 @@ struct UserResponse {
 
 /// The routes of the users, under the prefix that the version gives them.
 pub(crate) fn routes(users: Users) -> Router<Users> {
-    Router::new(users).get("", list).post("", create).get("/{id}", show).patch("/{id}", update).delete("/{id}", delete)
+    Router::new(users)
+        .get("", list)
+        .summary("List the users")
+        .post("", create)
+        .summary("Create a user")
+        .get("/{id}", show)
+        .summary("Show a user")
+        .patch("/{id}", update)
+        .summary("Update a user")
+        .delete("/{id}", delete)
+        .summary("Delete a user")
 }
 
 async fn list(users: Users, Query(query): Query<ListUsers>, paging: Paging) -> Result<Page<UserResponse>> {
