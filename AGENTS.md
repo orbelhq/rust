@@ -103,7 +103,12 @@ To add an endpoint:
 - Security: validate every value of a client before it reaches the application layer; SQL goes through
   placeholders; a secret never reaches a log or a response.
 - Big O: paginate every list; never query inside a loop.
-- `Users` keeps the users in the memory of the process, so a restart forgets them: the core has no storage yet.
+- The text of a query is a `&'static str`: a value that a client sent is always bound, never written into it.
+- A change of the tables is a new file of `migrations/`, `0002_add_...sql`; a file already released never changes, as
+  sqlx refuses to start on it.
+- A rule such as a unique email belongs to the database: the query meets the violation, and the error of the domain
+  names it. Never check first and write next.
+- Tests use `sqlite::memory:`, an empty database for each client.
 
 ## Before you hand back
 

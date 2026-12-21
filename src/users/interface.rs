@@ -9,7 +9,7 @@ use super::application::{CreateUser, ListUsers, UpdateUser, User, UserError, Use
 /// The JSON of a user: the public contract of the API.
 #[derive(Debug, Serialize)]
 struct UserResponse {
-    id: u64,
+    id: i64,
     email: String,
     name: String,
 }
@@ -20,15 +20,15 @@ pub(crate) fn routes(users: Users) -> Router<Users> {
 }
 
 async fn list(users: Users, Query(query): Query<ListUsers>, paging: Paging) -> Result<Page<UserResponse>> {
-    Ok(users.list(&query, paging).map(UserResponse::from))
+    Ok(users.list(&query, paging).await?.map(UserResponse::from))
 }
 
-async fn show(users: Users, Path(id): Path<u64>) -> Result<Resource<UserResponse>> {
-    Ok(Resource(users.find(id)?.into()))
+async fn show(users: Users, Path(id): Path<i64>) -> Result<Resource<UserResponse>> {
+    Ok(Resource(users.find(id).await?.into()))
 }
 
 async fn create(users: Users, target: Target, Body(input): Body<CreateUser>) -> Result<Created<UserResponse>> {
-    let user = users.create(input)?;
+    let user = users.create(input).await?;
 
     Ok(Created::new(target.member(user.id), user.into()))
 }
@@ -36,18 +36,18 @@ async fn create(users: Users, target: Target, Body(input): Body<CreateUser>) -> 
 /// Changes the fields sent, unless `If-Match` names another version than the current one.
 async fn update(
     users: Users,
-    Path(id): Path<u64>,
+    Path(id): Path<i64>,
     precondition: Precondition,
     Body(input): Body<UpdateUser>,
 ) -> Result<Resource<UserResponse>> {
-    precondition.check(&UserResponse::from(users.find(id)?))?;
+    precondition.check(&UserResponse::from(users.find(id).await?))?;
 
-    Ok(Resource(users.update(id, input)?.into()))
+    Ok(Resource(users.update(id, input).await?.into()))
 }
 
-async fn delete(users: Users, Path(id): Path<u64>, precondition: Precondition) -> Result<NoContent> {
-    precondition.check(&UserResponse::from(users.find(id)?))?;
-    users.delete(id)?;
+async fn delete(users: Users, Path(id): Path<i64>, precondition: Precondition) -> Result<NoContent> {
+    precondition.check(&UserResponse::from(users.find(id).await?))?;
+    users.delete(id).await?;
 
     Ok(NoContent)
 }
@@ -60,11 +60,10 @@ impl From<User> for UserResponse {
 
 impl From<UserError> for Problem {
     fn from(error: UserError) -> Self {
-        let status = match error {
-            UserError::Missing(_) => StatusCode::NOT_FOUND,
-            UserError::EmailTaken => StatusCode::CONFLICT,
-        };
-
-        Self::new(status, error.to_string())
+        match error {
+            UserError::Missing(id) => Self::new(StatusCode::NOT_FOUND, format!("User {id} does not exist.")),
+            UserError::EmailTaken => Self::new(StatusCode::CONFLICT, "The email is already taken."),
+            UserError::Database(error) => error.into(),
+        }
     }
 }

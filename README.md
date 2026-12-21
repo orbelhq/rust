@@ -23,8 +23,8 @@ curl -X POST localhost:8000/v1/users -H 'Content-Type: application/json' \
 curl localhost:8000/v1/users
 ```
 
-The example domain, `src/users`, keeps its users in memory: they are gone once the API stops, as the core has no storage
-yet.
+The example domain, `src/users`, keeps its users in SQLite, in the file of `DATABASE_URL`. The API creates it at the
+first start, and applies the new files of `migrations/` at each start.
 
 ## Where Things Are
 
@@ -32,6 +32,7 @@ yet.
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/routes.rs` | The versions of the API and its middlewares |
+| `src/database.rs`, `migrations/` | The pool of connections, and the tables |
 | `src/users/application.rs` | The model of the users, their inputs and their use cases, without HTTP |
 | `src/users/interface.rs` | Their routes, handlers and public JSON |
 | `tests/` | The API as a client calls it |
