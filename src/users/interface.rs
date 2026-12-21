@@ -2,12 +2,13 @@ use orbel::{
     Body, Created, NoContent, Page, Paging, Path, Precondition, Problem, Query, Resource, Result, Router, StatusCode,
     Target,
 };
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::application::{CreateUser, ListUsers, UpdateUser, User, UserError, Users};
 
 /// The JSON of a user: the public contract of the API.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 struct UserResponse {
     id: i64,
     email: String,

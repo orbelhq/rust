@@ -23,6 +23,8 @@ curl -X POST localhost:8000/v1/users -H 'Content-Type: application/json' \
 curl localhost:8000/v1/users
 ```
 
+In debug, <http://localhost:8000/openapi.json> describes every route.
+
 The example domain, `src/users`, keeps its users in SQLite, in the file of `DATABASE_URL`. The API creates it at the
 first start, and applies the new files of `migrations/` at each start.
 

@@ -17,6 +17,7 @@ pub async fn api(config: Config) -> Result<Api, Box<dyn Error>> {
     let pool = database::open(url).await?;
 
     Ok(App::new(config)
+        .info("My API", env!("CARGO_PKG_VERSION"))
         // Each client, by its IP address, makes 60 requests a minute at most: 429 with Retry-After beyond.
         .middleware(Throttle::new(60, Duration::from_mins(1)))
         .version(1, first_version(pool))

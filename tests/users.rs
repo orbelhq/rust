@@ -163,3 +163,12 @@ async fn hides_the_cause_of_a_broken_database() -> Test {
     assert!(!String::from_utf8_lossy(failed.body()).contains("no such table"));
     Ok(())
 }
+
+#[tokio::test]
+async fn describes_each_route_of_the_users() -> Test {
+    let api = app::api(with_database("sqlite::memory:")).await?;
+    let paths = api.openapi().get("paths").and_then(Value::as_object).ok_or("no paths")?;
+
+    assert_eq!(paths.keys().collect::<Vec<_>>(), ["/v1/users", "/v1/users/{id}"]);
+    Ok(())
+}
