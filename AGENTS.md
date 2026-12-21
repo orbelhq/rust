@@ -1,0 +1,97 @@
+# AGENTS.md
+
+The single source of rules for every agent and every human. `CLAUDE.md`, `.github/copilot-instructions.md` and
+`.cursor/rules/project.mdc` only point here: never copy a rule into them.
+
+This is an API built with Orbel for Rust (`orbelhq/rust-framework`). It only serves JSON. The core has no public
+API yet: this project holds the rules and the layout, and no domain.
+
+## Verify
+
+| Task | Command |
+| --- | --- |
+| Everything, before declaring a task done | `cargo xtask check` |
+| Format, strict rules and clippy (the pre-commit hook) | `cargo xtask fast` |
+| The strict rules alone | `cargo xtask strict` |
+| Install the git hooks (pre-commit: `fast`; pre-push: `check`) | `cargo xtask hooks` |
+
+`cargo xtask check` runs `orbel-check` from the Orbel core, at the revision pinned in `Cargo.toml`: in order and
+stopping at the first failure, `cargo fmt --check`, the strict rules, `cargo clippy --all-targets --all-features --
+-D warnings`, `cargo doc` with warnings denied, the tests through `cargo llvm-cov` with 100 % line coverage, the
+doctests, and `cargo audit --deny warnings`. CI runs the same command. `cargo-llvm-cov` 0.9.4 and `cargo-audit`
+0.23.0 must be installed (`cargo install --locked ...`). A step you could not run is reported as not run, with its
+cause, never as passed.
+
+## Limits (blocking: `cargo xtask check`)
+
+| Rule | Limit |
+| --- | --- |
+| Cyclomatic complexity of a function | 3 |
+| Statements of a function, closures included | 8 |
+| Lines between the braces of a function | 20 |
+| Nesting of blocks, closures included | 1 |
+| Parameters of a constructor (an associated function without `self` that returns `Self`) / of any function | 2 / 4 |
+| Vague names (`data`, `item(s)`, `temp`, `tmp`, `helper(s)`, `manager(s)`, `util(s)`, `foo`, `bar`, `baz`), as a whole name or a word of one | 0 |
+| Lines of a file / characters of a line | 300 / 120 |
+| `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, also inside `cfg_attr`; `macro_rules!`, `include!` | 0 |
+| `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `print!`, indexing that can panic | 0 |
+| `pub mod` below a crate root, `pub use x::*` | 0 |
+| `interface`, `http`, `hyper`, `axum`, `tower` named in the application layer | 0 |
+
+- Complexity: 1, plus 1 for each `if`, `else if`, `while`, `for`, `loop`, `let ... else`, `&&`, `||` and match
+  guard, plus the arms of a `match` minus one. `?` does not count.
+- The limits hold for tests too. Tests return `Result` and use `?`; they never `unwrap`.
+- `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `.cargo/config.toml` and the `[workspace.lints]` table are
+  pinned: they must equal the copies of `orbel-check`, and every package sets `[lints] workspace = true` only.
+  Changing the revision of `orbel-check` is a change of the rules: only the owner of the project decides it.
+
+## Never
+
+Blocking, refused by `cargo xtask check`: a lint quieted, a test skipped, a pinned file loosened, code over a
+limit. Fix the cause; a rule is never quieted, whatever the justification.
+
+These cannot be checked by a tool; the reviewer refuses the pull request:
+
+- Claim a file, symbol, API, CVE, metric or command you did not observe in the repository or a real tool output.
+- Weaken, delete or mock away a test so that it passes, or remove a security or quality requirement.
+- Write code whose only purpose is to quiet a rule.
+- Keep dead code, an unreachable branch or commented-out code.
+- Add a speculative abstraction, a factory, an empty layer, a trait with one implementation, or a feature that
+  the task did not ask for.
+
+Known blind spots of the tools, left to review: the content of macro calls, doctests, and branches inside
+combinators (`map_or`, `and_then`).
+
+## Where code goes
+
+Each domain is a module of `src/` with two layers; other code reaches it through its façade only.
+
+| Layer | File | Holds |
+| --- | --- | --- |
+| Façade | `src/users.rs` | `mod application; mod interface;` and the `pub use` of what other domains and the routes use |
+| Interface | `src/users/interface.rs` | HTTP: handlers, requests, responses (the public JSON), HTTP tests |
+| Application | `src/users/application.rs` | Models, use cases, the service that other domains receive |
+
+- The interface layer calls the application layer, never the reverse; the application layer knows nothing of
+  HTTP.
+- Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
+  rustc refuses any path into a private layer of another domain.
+- Files use `name.rs` next to `name/`, never `mod.rs`.
+
+## Code
+
+- Rust idioms first: errors are values (`Result`, `?`), types make invalid states impossible. Split a function by
+  what it decides, never into one-call wrappers. Names say the role. A doc comment on every public item says what
+  the code cannot.
+- Responses are their own types, never the model: the response is the public JSON contract. A field that the wire
+  calls `data` takes its role as name and `#[serde(rename = "data")]`.
+- Security: validate every value of a client before it reaches the application layer; SQL goes through
+  placeholders; a secret never reaches a log or a response.
+- Big O: paginate every list; never query inside a loop.
+
+## Before you hand back
+
+1. Reread your diff: over-engineering, dead code, useless comments, vague names, a layer crossed.
+2. Run `cargo xtask check` and read its whole output.
+3. Fix each failure at its cause, without disabling a rule or changing a test to pass.
+4. Report facts: what you verified, what failed, and what you could not run, with the reason.
