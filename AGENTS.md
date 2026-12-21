@@ -3,8 +3,8 @@
 The single source of rules for every agent and every human. `CLAUDE.md`, `.github/copilot-instructions.md` and
 `.cursor/rules/project.mdc` only point here: never copy a rule into them.
 
-This is an API built with Orbel for Rust (`orbelhq/rust-framework`). It only serves JSON. The core has no public
-API yet: this project holds the rules and the layout, and no domain.
+This is an API built with Orbel for Rust (`orbelhq/rust-framework`). It only serves JSON. The domain `users` is the
+example to follow: replace it once yours exists.
 
 ## Verify
 
@@ -14,6 +14,7 @@ API yet: this project holds the rules and the layout, and no domain.
 | Format, strict rules and clippy (the pre-commit hook) | `cargo xtask fast` |
 | The strict rules alone | `cargo xtask strict` |
 | Install the git hooks (pre-commit: `fast`; pre-push: `check`) | `cargo xtask hooks` |
+| Run the API on http://127.0.0.1:8000, with the settings of `.env` | `cargo run` |
 
 `cargo xtask check` runs `orbel-check` from the Orbel core, at the revision pinned in `Cargo.toml`: in order and
 stopping at the first failure, `cargo fmt --check`, the strict rules, `cargo clippy --all-targets --all-features --
@@ -43,7 +44,8 @@ cause, never as passed.
 - The limits hold for tests too. Tests return `Result` and use `?`; they never `unwrap`.
 - `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `.cargo/config.toml` and the `[workspace.lints]` table are
   pinned: they must equal the copies of `orbel-check`, and every package sets `[lints] workspace = true` only.
-  Changing the revision of `orbel-check` is a change of the rules: only the owner of the project decides it.
+  `orbel` and `orbel-check` share one revision in `Cargo.toml`. Changing it may change the rules: only the owner of the
+  project decides it.
 
 ## Never
 
@@ -72,6 +74,19 @@ Each domain is a module of `src/` with two layers; other code reaches it through
 | Interface | `src/users/interface.rs` | HTTP: handlers, requests, responses (the public JSON), HTTP tests |
 | Application | `src/users/application.rs` | Models, use cases, the service that other domains receive |
 
+The versions are in `src/routes.rs`, one line for each domain: `.nest("/users", users::routes(...))`.
+
+To add an endpoint:
+
+1. Its input is a struct of `application.rs` with `#[derive(Input)]`: `T` must be sent, `Option<T>` may be missing,
+   `Patch<T>` may also be `null`. Rules: `#[input(email, url, min = 3, max = 80, name = "type")]`. A list of choices is
+   an enum with `#[derive(Choice)]`.
+2. Its use case is a method of the service, `Users`, which returns the error of the domain, `UserError`.
+3. Its handler in `interface.rs` is an async function: the service first, then up to three extractors in the order of
+   the request (`Path`, `Query`, `Paging`, `Target`, `Precondition`, `Body`). It returns `Resource`, `Created`, `Page`
+   or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
+4. Its route is one line of `routes`, and its test in `tests/` calls it with `orbel::testing::Client`.
+
 - The interface layer calls the application layer, never the reverse; the application layer knows nothing of
   HTTP.
 - Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
@@ -88,6 +103,7 @@ Each domain is a module of `src/` with two layers; other code reaches it through
 - Security: validate every value of a client before it reaches the application layer; SQL goes through
   placeholders; a secret never reaches a log or a response.
 - Big O: paginate every list; never query inside a loop.
+- `Users` keeps the users in the memory of the process, so a restart forgets them: the core has no storage yet.
 
 ## Before you hand back
 
