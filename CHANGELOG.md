@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format foll
   preconditions, users kept in SQLite with migrations, a limit of 60 requests a minute for each client, and the
   settings of `.env`.
 - The OpenAPI document of the API, on `/openapi.json` in debug.
+- An Orbel core that can offer a route to AI agents on `POST /mcp`, with `.tool("...")`: none is offered yet.
 - Crate `app` and `cargo xtask`, which runs `orbel-check` from the Orbel core at a pinned
   revision: rustfmt, strict rules, clippy, rustdoc, tests with 100 % line coverage, doctests and cargo audit; the
   same command in the git hooks and in CI.

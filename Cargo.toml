@@ -27,8 +27,8 @@ resolver = "3"
 
 [workspace.dependencies]
 # The Orbel core and its strict rules, at the same reviewed revision: a project cannot loosen the rules.
-orbel = { git = "https://github.com/orbelhq/rust-framework", rev = "29bc463066a910e46512fdb32dc6fbc46818541d", features = ["sqlx"] }
-orbel-check = { git = "https://github.com/orbelhq/rust-framework", rev = "29bc463066a910e46512fdb32dc6fbc46818541d" }
+orbel = { git = "https://github.com/orbelhq/rust-framework", rev = "9e766f04ceb44978e12d5c88078bfb4fc4bc62bd", features = ["sqlx"] }
+orbel-check = { git = "https://github.com/orbelhq/rust-framework", rev = "9e766f04ceb44978e12d5c88078bfb4fc4bc62bd" }
 
 # Pinned by orbel-check: every package sets `[lints] workspace = true`.
 [workspace.lints.rust]
