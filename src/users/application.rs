@@ -1,14 +1,11 @@
-use std::cmp::Ordering;
-use std::collections::BTreeMap;
-use std::fmt;
-use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
-
 use orbel::{Choice, Input, Page, Paging};
+use sqlx::SqlitePool;
+use sqlx::error::DatabaseError;
 
 /// A user as it is stored. The API shows it as a `UserResponse`, its public contract.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, sqlx::FromRow)]
 pub(crate) struct User {
-    pub(crate) id: u64,
+    pub(crate) id: i64,
     pub(crate) email: String,
     pub(crate) name: String,
 }
@@ -47,112 +44,87 @@ pub(crate) struct UpdateUser {
     name: Option<String>,
 }
 
-/// Why a use case refuses to do what it was asked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why a use case fails.
+#[derive(Debug)]
 pub(crate) enum UserError {
-    Missing(u64),
+    Missing(i64),
     EmailTaken,
+    Database(sqlx::Error),
 }
 
-/// The use cases of the users. Its clones share the same users, kept in the memory of the process: replace the store
-/// by a database before you deploy.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct Users(Arc<RwLock<Store>>);
-
-#[derive(Debug, Default)]
-struct Store {
-    users: BTreeMap<u64, User>,
-    last_id: u64,
-}
-
-impl ListUsers {
-    fn selects(&self, user: &User) -> bool {
-        self.name.as_ref().is_none_or(|name| *name == user.name)
-    }
-}
+/// The use cases of the users. Its clones share the same pool of connections.
+#[derive(Debug, Clone)]
+pub(crate) struct Users(SqlitePool);
 
 impl Users {
+    pub(crate) const fn new(pool: SqlitePool) -> Self {
+        Self(pool)
+    }
+
     /// A page of the users of that name, if any, in the order of the query.
-    pub(crate) fn list(&self, query: &ListUsers, paging: Paging) -> Page<User> {
-        let mut found = self.read().selected(query);
-        query.sort.unwrap_or(Sort::Id).order(&mut found);
+    pub(crate) async fn list(&self, query: &ListUsers, paging: Paging) -> Result<Page<User>, UserError> {
+        let count = "SELECT COUNT(*) FROM users WHERE ?1 IS NULL OR name = ?1";
+        let total = sqlx::query_scalar(count).bind(&query.name).fetch_one(&self.0).await?;
+        let found = sqlx::query_as(query.sort.unwrap_or(Sort::Id).statement())
+            .bind(&query.name)
+            .bind(paging.limit())
+            .bind(paging.offset())
+            .fetch_all(&self.0)
+            .await?;
 
-        Page::cut(found, paging)
+        Ok(Page::new(found, paging.meta(total)))
     }
 
-    pub(crate) fn find(&self, id: u64) -> Result<User, UserError> {
-        self.read().users.get(&id).cloned().ok_or(UserError::Missing(id))
+    pub(crate) async fn find(&self, id: i64) -> Result<User, UserError> {
+        let found = sqlx::query_as("SELECT id, email, name FROM users WHERE id = ?1").bind(id);
+
+        found.fetch_optional(&self.0).await?.ok_or(UserError::Missing(id))
     }
 
-    pub(crate) fn create(&self, input: CreateUser) -> Result<User, UserError> {
-        let mut store = self.write();
-        store.refuse_taken(&input.email, None)?;
-        store.last_id += 1;
-        let user = User { id: store.last_id, email: input.email, name: input.name };
-        store.users.insert(user.id, user.clone());
-        drop(store);
+    pub(crate) async fn create(&self, input: CreateUser) -> Result<User, UserError> {
+        let created = sqlx::query_as("INSERT INTO users (email, name) VALUES (?1, ?2) RETURNING id, email, name");
 
-        Ok(user)
+        Ok(created.bind(input.email).bind(input.name).fetch_one(&self.0).await?)
     }
 
-    pub(crate) fn update(&self, id: u64, input: UpdateUser) -> Result<User, UserError> {
-        let mut store = self.write();
-        let current = store.users.get(&id).cloned().ok_or(UserError::Missing(id))?;
-        let user = User { id, email: input.email.unwrap_or(current.email), name: input.name.unwrap_or(current.name) };
-        store.refuse_taken(&user.email, Some(id))?;
-        store.users.insert(id, user.clone());
-        drop(store);
+    /// Changes the fields sent, in one statement: two changes at once cannot undo each other.
+    pub(crate) async fn update(&self, id: i64, input: UpdateUser) -> Result<User, UserError> {
+        let statement = "UPDATE users SET email = COALESCE(?1, email), name = COALESCE(?2, name) WHERE id = ?3 \
+                         RETURNING id, email, name";
+        let changed = sqlx::query_as(statement).bind(input.email).bind(input.name).bind(id);
 
-        Ok(user)
+        changed.fetch_optional(&self.0).await?.ok_or(UserError::Missing(id))
     }
 
-    pub(crate) fn delete(&self, id: u64) -> Result<(), UserError> {
-        self.write().users.remove(&id).map(drop).ok_or(UserError::Missing(id))
-    }
+    pub(crate) async fn delete(&self, id: i64) -> Result<(), UserError> {
+        let deleted = sqlx::query("DELETE FROM users WHERE id = ?1").bind(id).execute(&self.0).await?;
 
-    /// A panic cannot leave the store half changed: a poisoned lock is still right.
-    fn read(&self) -> RwLockReadGuard<'_, Store> {
-        self.0.read().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    fn write(&self) -> RwLockWriteGuard<'_, Store> {
-        self.0.write().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-impl Store {
-    fn selected(&self, query: &ListUsers) -> Vec<User> {
-        self.users.values().filter(|user| query.selects(user)).cloned().collect()
-    }
-
-    /// Refuses an email that another user than `own` has.
-    fn refuse_taken(&self, email: &str, own: Option<u64>) -> Result<(), UserError> {
-        let taken = self.users.values().any(|user| Some(user.id) != own && user.email.eq_ignore_ascii_case(email));
-
-        if taken { Err(UserError::EmailTaken) } else { Ok(()) }
+        if deleted.rows_affected() == 0 { Err(UserError::Missing(id)) } else { Ok(()) }
     }
 }
 
 impl Sort {
-    /// Orders users that are sorted by id.
-    fn order(self, users: &mut [User]) {
+    /// The query of a page in this order: the text of a query never holds a value that a client sent.
+    const fn statement(self) -> &'static str {
         match self {
-            Self::Id => {}
-            Self::NewestFirst => users.reverse(),
-            Self::Name => users.sort_by(by_name),
+            Self::Id => {
+                "SELECT id, email, name FROM users WHERE ?1 IS NULL OR name = ?1 ORDER BY id LIMIT ?2 OFFSET ?3"
+            }
+            Self::NewestFirst => {
+                "SELECT id, email, name FROM users WHERE ?1 IS NULL OR name = ?1 ORDER BY id DESC LIMIT ?2 OFFSET ?3"
+            }
+            Self::Name => {
+                "SELECT id, email, name FROM users WHERE ?1 IS NULL OR name = ?1 ORDER BY name, id LIMIT ?2 OFFSET ?3"
+            }
         }
     }
 }
 
-fn by_name(left: &User, right: &User) -> Ordering {
-    left.name.cmp(&right.name)
-}
+/// The email is the only unique column of a user.
+impl From<sqlx::Error> for UserError {
+    fn from(error: sqlx::Error) -> Self {
+        let taken = error.as_database_error().is_some_and(DatabaseError::is_unique_violation);
 
-impl fmt::Display for UserError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Missing(id) => write!(formatter, "User {id} does not exist."),
-            Self::EmailTaken => formatter.write_str("The email is already taken."),
-        }
+        if taken { Self::EmailTaken } else { Self::Database(error) }
     }
 }

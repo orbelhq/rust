@@ -9,7 +9,8 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - The API itself: `cargo run` serves the example domain `users` under `/v1`, with its two layers, validation, pages,
-  preconditions, a limit of 60 requests a minute for each client, and the settings of `.env`.
+  preconditions, users kept in SQLite with migrations, a limit of 60 requests a minute for each client, and the
+  settings of `.env`.
 - Crate `app` and `cargo xtask`, which runs `orbel-check` from the Orbel core at a pinned
   revision: rustfmt, strict rules, clippy, rustdoc, tests with 100 % line coverage, doctests and cargo audit; the
   same command in the git hooks and in CI.

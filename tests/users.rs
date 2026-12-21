@@ -1,16 +1,24 @@
 //! The routes of the users, as a client calls them.
 
 use std::error::Error;
+use std::path::Path;
+use std::{env, fs, process};
 
 use orbel::testing::{Answer, Client};
-use orbel::{Config, StatusCode};
+use orbel::{Config, Secret, StatusCode};
 use serde_json::{Value, json};
+use sqlx::SqlitePool;
 
 type Test = Result<(), Box<dyn Error>>;
 
+/// The default settings, with this database.
+fn with_database(url: &str) -> Config {
+    Config { database_url: Some(Secret::new(url)), ..Config::default() }
+}
+
 /// A client of an API where Ada was created.
 async fn with_ada() -> Result<Client, Box<dyn Error>> {
-    let client = Client::new(app::api(Config::default())?);
+    let client = Client::new(app::api(with_database("sqlite::memory:")).await?);
     let created = add(&client, "ada@example.com", "Ada").await?;
 
     assert_eq!(created.status(), StatusCode::CREATED);
@@ -123,5 +131,35 @@ async fn limits_each_client_to_60_requests_a_minute() -> Test {
     let answer = with_ada().await?.get("/v1/users").await?;
 
     assert_eq!(answer.header("ratelimit-limit"), Some("60"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn needs_a_database_that_it_can_open() -> Test {
+    let failure = |error: Box<dyn Error>| error.to_string();
+
+    assert_eq!(app::api(Config::default()).await.map_err(failure).err().as_deref(), Some("DATABASE_URL is missing"));
+    assert!(app::api(with_database("sqlite:missing/folder/database.sqlite")).await.is_err());
+    Ok(())
+}
+
+/// A client of an API whose database, in `file`, lost its table of users while it runs.
+async fn with_broken_database(file: &Path) -> Result<Client, Box<dyn Error>> {
+    let url = format!("sqlite:{}", file.display());
+    let client = Client::new(app::api(with_database(&url)).await?);
+    sqlx::query("DROP TABLE users").execute(&SqlitePool::connect(&url).await?).await?;
+
+    Ok(client)
+}
+
+#[tokio::test]
+async fn hides_the_cause_of_a_broken_database() -> Test {
+    let folder = env::temp_dir().join(format!("orbel-app-{}", process::id()));
+    fs::create_dir_all(&folder)?;
+    let failed = with_broken_database(&folder.join("database.sqlite")).await?.get("/v1/users/1").await?;
+    fs::remove_dir_all(folder)?;
+
+    assert_eq!(failed.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(!String::from_utf8_lossy(failed.body()).contains("no such table"));
     Ok(())
 }

@@ -10,5 +10,5 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let config = Config::load(Path::new(".env"))?;
     tracing_subscriber::fmt().with_max_level(config.log_level).init();
 
-    Ok(app::api(config)?.run().await?)
+    Ok(app::api(config).await?.run().await?)
 }
