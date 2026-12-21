@@ -85,6 +85,7 @@ To add an endpoint:
 3. Its handler in `interface.rs` is an async function: the service first, then up to three extractors in the order of
    the request (`Path`, `Query`, `Paging`, `Target`, `Precondition`, `Body`). It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
+   Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
 4. Its route is one line of `routes`, and its test in `tests/` calls it with `orbel::testing::Client`.
 
 - The interface layer calls the application layer, never the reverse; the application layer knows nothing of
