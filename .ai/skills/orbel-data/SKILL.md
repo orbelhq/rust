@@ -1,0 +1,53 @@
+---
+name: orbel-data
+description: Store the data of an Orbel Rust API (JSON files or SQL, migrations, seeds). Use when moving to a database, writing a migration, a query or rows for development.
+---
+
+# Store data
+
+The service of a domain keeps its model in a `Table<Product>`, made with `Table::new(storage)`: `find(id)`,
+`create(model)`, `update(id, |product| ...)`, `delete(id)`, and `select()` to read a page or the first row:
+
+```rust
+self.0.select().filter("name", query.name).sort_by(query.sort.map(Into::into)).paginate(paging).await?
+```
+
+A filter of `None` keeps every row. `find`, `update` and `first` answer `None` when there is no such row, `delete`
+answers `false`. The impl of `Model` names the table and gives the values of its columns.
+
+| `.env` | Where rows live |
+| --- | --- |
+| `STORAGE_DRIVER=json` (default) | One JSON file for each table: `storage/data/products.json` |
+| `STORAGE_DRIVER=database` | The table `products` of the database of `DATABASE_URL` |
+
+The code is the same with both. `DATABASE_URL` is `sqlite:storage/database.sqlite`,
+`postgres://user:password@host:5432/name` or `mysql://user:password@host:3306/name`: no driver to add.
+
+## Migrations
+
+```bash
+cargo run --bin orbel -- make migration create_products   # database/migrations/0002_create_products.sql, empty
+cargo run --bin orbel -- migrate                          # applies the new files
+cargo run --bin orbel -- migrate status                   # applied or pending
+```
+
+The API also applies them when it starts. A table has an integer `id` that the database numbers: the first migration
+says how on each database. A migration already released is never edited: add one.
+
+## Queries
+
+For a query that `select()` cannot write, `Storage::Database(database)` holds the pool of sqlx, one variant for each
+database: `Database::Sqlite(pool)`, `Database::Postgres(pool)`, `Database::MySql(pool)`. The text is a literal and the
+values are bound, `?` on SQLite and MySQL, `$1` on PostgreSQL:
+
+```rust
+sqlx::query_as::<_, Product>("SELECT * FROM products WHERE price <= ? LIMIT 20").bind(highest).fetch_all(pool).await?
+```
+
+Paginate every list, and never query inside a loop over rows: read them with one `JOIN`.
+
+## Seeds
+
+A domain has `pub(crate) async fn seed(products: &Products)` in `src/products/seed.rs`, which creates its rows through the
+service, with the crate `fake` and a fixed seed, as `src/users/seed.rs` does. `seed` in `src/routes.rs` calls it, and
+`cargo run --bin orbel -- db seed` runs it.

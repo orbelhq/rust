@@ -17,6 +17,8 @@ example to follow: replace it once yours exists.
 | Run the API on http://127.0.0.1:8000, with the settings of `.env` | `cargo run` |
 | List the routes, print the OpenAPI document (`--json` for machines) | `cargo run --bin orbel -- routes`, `cargo run --bin orbel -- openapi` |
 | Create a migration, apply them, tell which are applied | `cargo run --bin orbel -- make migration create_orders`, `migrate`, `migrate status` |
+| Start the next version, announce the end of one | `cargo run --bin orbel -- version new`, `version deprecate 1 --sunset 2027-07-01` |
+| MCP server for the coding agents (in `.mcp.json`) | `cargo run --bin orbel -- mcp` |
 | Fill the tables for development, empty the cache | `cargo run --bin orbel -- db seed`, `cache clear` |
 
 `cargo xtask check` runs `orbel-check` from the Orbel core, at the revision pinned in `Cargo.toml`: in order and
@@ -122,6 +124,12 @@ To add an endpoint:
 - A rule such as a unique email is checked by the use case, for a clear answer on the field, and by a constraint of the
   database, which alone refuses the second of two requests at once. JSON files have no constraint.
 - Tests keep their tables in a folder of `tempfile`, one for each client.
+
+## Skills
+
+Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.agents/skills/` by
+`cargo run --bin orbel -- ai install`): `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`,
+`orbel-testing`, `orbel-sessions`, `orbel-mcp`, `orbel-versioning`.
 
 ## Before you hand back
 
