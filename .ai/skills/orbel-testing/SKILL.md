@@ -26,6 +26,7 @@ async fn creates_a_product() -> Test {
 - Each test keeps its tables in a folder of its own, alive as long as its variable. A test that writes sessions, a cache
   or files sets `cache_path` and `upload_path` there too.
 - `answer.at("/errors/email")` reads one place of the JSON, by its JSON pointer; `answer.json::<T>()` reads the whole.
+- A test reads the answer of a command with `--json` when it has columns: they move with the names in them.
 - A header sent with every request:
   `client.with_header(header::AUTHORIZATION, format!("Bearer {token}").parse()?)`.
 - Upload:

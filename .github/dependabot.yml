@@ -28,5 +28,9 @@ updates:
     target-branch: 0.x
     schedule:
       interval: weekly
+    # It has the version of rust-toolchain.toml: both change together, by hand. Its digest still moves.
+    ignore:
+      - dependency-name: rust
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
     commit-message:
       prefix: deps

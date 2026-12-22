@@ -4,6 +4,8 @@ use std::error::Error;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use serde_json::{Value, json};
+
 type Test = Result<(), Box<dyn Error>>;
 
 /// Runs a command with its tables in a database of this folder.
@@ -29,9 +31,11 @@ fn seeds_the_users_once() -> Test {
 fn lists_the_routes_and_the_migrations() -> Test {
     let folder = tempfile::tempdir()?;
     let routes = orbel(folder.path(), &["routes"])?;
-    let migrated = orbel(folder.path(), &["migrate", "status"])?;
+    let migrated = orbel(folder.path(), &["migrate", "status", "--json"])?;
+    let answer: Value = serde_json::from_slice(&migrated.stdout)?;
+    let first = json!({ "name": "0001_create_users", "applied": true });
 
     assert!(String::from_utf8(routes.stdout)?.contains("List the users"));
-    assert!(String::from_utf8(migrated.stdout)?.contains("0001_create_users  applied"));
+    assert_eq!(answer.pointer("/migrations/0"), Some(&first));
     Ok(())
 }

@@ -1,5 +1,6 @@
-# The API in a small image: docker compose up. Images pinned by digest; Dependabot moves the pins forward.
-FROM rust:1.100.0-slim-trixie@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67 AS build
+# The API in a small image: docker compose up. Images pinned by digest: Dependabot moves
+# that of the server, and the one of Rust has the version of rust-toolchain.toml, which a test compares.
+FROM rust:1.97.0-slim-trixie@sha256:686a437ead83701e8f871e66e838c3ec55f46b5fc235b025756396ac823bdc51 AS build
 WORKDIR /src
 # The C compiler of the image builds SQLite, which the binary holds.
 COPY . .

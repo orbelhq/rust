@@ -40,8 +40,13 @@ A rule that these cannot write, such as an end after a start, is a type that che
 `#[serde(try_from = "...")]`. It is read once the other rules hold, so its error comes alone. So does that of an `Image`.
 
 A rule that reads the tables is checked by the service: `check_free` of `Users` refuses a taken email, with the same
-`422` on the field, and `find` tells whether the row of an id exists. Keep a `UNIQUE` or a `REFERENCES` in the migration
-too: it alone refuses the second of two requests at once.
+`422` on the field, and `find` tells whether the row of an id exists. Keep the constraint in the migration
+too: it alone refuses the second of two requests at once. It is `UNIQUE`, or a foreign key:
+
+- In a `CREATE TABLE`, `FOREIGN KEY (user_id) REFERENCES users (id)` on a line of its own, on every database: MySQL ignores
+  a `REFERENCES` written after a column.
+- For a column added later, `ALTER TABLE orders ADD FOREIGN KEY (user_id) REFERENCES users (id)` on PostgreSQL and MySQL.
+  SQLite has only `ALTER TABLE orders ADD COLUMN user_id INTEGER REFERENCES users (id)`.
 
 ## Uploads
 
