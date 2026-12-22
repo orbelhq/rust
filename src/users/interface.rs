@@ -35,6 +35,7 @@ pub(crate) async fn create(
     Json(input): Json<CreateUser>,
 ) -> Result<Created<UserResponse>> {
     let user = users.create(input).await?;
+    tracing::info!(user.id, "user created");
 
     Ok(Created::new(target.member(user.id), user.into()))
 }
