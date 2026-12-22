@@ -4,7 +4,8 @@ FROM rust:1.97.0-slim-trixie@sha256:686a437ead83701e8f871e66e838c3ec55f46b5fc235
 WORKDIR /src
 # The C compiler of the image builds SQLite, which the binary holds.
 COPY . .
-RUN cargo build --release --locked --package app
+# The cache keeps the crates: a change of the code does not download them again.
+RUN --mount=type=cache,target=/usr/local/cargo/registry cargo build --release --locked --package app
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 WORKDIR /app

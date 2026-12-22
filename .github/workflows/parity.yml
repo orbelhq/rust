@@ -1,6 +1,7 @@
 name: Parity
 
 # The same concepts in every language: the table and its check are in orbelhq/.github, folder parity/.
+# Its pull requests also hold one commit each.
 # Only for the skeleton itself: a project made from it deletes this file.
 on:
   push:
@@ -15,3 +16,18 @@ jobs:
     name: Parity
     if: github.repository == 'orbelhq/rust'
     uses: orbelhq/.github/.github/workflows/parity.yml@main
+
+  single-commit:
+    name: Single commit
+    if: github.repository == 'orbelhq/rust' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The pull request holds exactly one commit
+        env:
+          COMMITS: ${{ github.event.pull_request.commits }}
+        run: |
+          if [ "$COMMITS" -ne 1 ]; then
+            echo "::error::Squash this pull request into one commit (it has $COMMITS)."
+            exit 1
+          fi

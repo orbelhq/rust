@@ -22,19 +22,24 @@ It writes the domain, from the name of the model in PascalCase and its fields (`
 | `src/products/infrastructure.rs` | infrastructure | The access to the table: `table` and the impl of `Model` |
 | `tests/feature/products.rs` | test | The routes, as a client calls them |
 
-It declares the domain in `src/lib.rs`, its test in `tests/feature/main.rs`, and lists its routes in
-the last version of `src/routes/api.rs`, here `V1`. Run `cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a
+It declares the domain in `src/lib.rs`, its test in `tests/feature/main.rs`, and adds one line to the list of the last
+version in `src/routes/api.rs`: `&[crate::users::routes, crate::products::routes]`. Run
+`cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a
 migration: skill `orbel-data`.
 
 Design first: `cargo run --bin orbel -- make api openapi.json` does the same for each `POST /v1/products` of an OpenAPI
-document in JSON, with the rules of the schema of its body. A domain that exists is left as it is. The command says
+document in JSON, with the rules of the schema of its body, its defaults and its fields that take `null`. A domain that exists is left as it is. The command says
 why it did not create one, which operations of the document are left to write by hand, and which of its own the document
-does not have.
+does not have. It exits with 1 when it refuses one.
+
+A domain that needs more than the storage takes it from the `Context` of `src/context.rs`: add a field, such as `pub(crate)
+sessions: Sessions`, build it in `src/routes/api.rs`, and read it in `routes(context)` of the domain.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
   names HTTP, `axum` or `tower`.
 - Another domain reaches products through `crate::products::Products`, received as a parameter:
-  `orders::service(storage, products)`. The layers are private modules, and it never reads the table `products`.
+  `orders::service(storage, products)`. The layers are private modules, and it never reads the table `products`,
+  but in a transaction that changes both: skill `orbel-data`.
 - Related models hold the id of the other: a post has `user_id: i64`; the service of the posts lists those of a user with
   `self.0.select().filter("user_id", Some(user_id)).paginate(paging)`.
 - A business rule lives in the service, never in a handler: a handler reads the request, calls the service and answers its

@@ -41,7 +41,7 @@ curl localhost:8000/v1/users
 ```
 
 In debug, <http://localhost:8000/docs> shows every route and tries it. With Docker instead of Rust, `docker compose up`
-serves the API on the same address.
+serves the API on the same address, in production mode: without `/docs`, and with the settings of `compose.yaml`.
 
 ## Project Structure
 
@@ -97,8 +97,8 @@ search the log for it to read all that the request did. An error of 500 or more 
 
 ## Before Going Online
 
-The routes of the users are open to anyone: protect them or remove them before you put the API online. `GET /health`
-answers while the API runs, and `GET /ready` answers `503` while its database is down, for a load balancer.
+The routes of the users are open to anyone, and show their emails: protect them or remove them before you put
+the API online. `GET /health` answers while the API runs, and `GET /ready` answers `503` while its database is down, for a load balancer.
 
 ## Documentation
 

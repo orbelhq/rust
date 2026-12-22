@@ -24,7 +24,8 @@ The result is `orbel::Result`, whose error is a `Problem`: `?` turns the error o
 
 # Errors
 
-The use case returns the error of the domain, `ProductError`, never a status. `From<ProductError> for Problem`, in
+The use case returns the error of the domain, `ProductError`, never a status, but for the check that `update_if` takes. `From<ProductError> for Problem`, in
 `interface.rs`, gives the status of each variant with a sentence that says what is wrong: `404` for a missing row, `409` for a
-conflict, `403` for a forbidden action. The `422` of an input comes from its `schemars` rules: never build it by hand. Any
+conflict, `403` for a forbidden action. The `422` of an input comes from its `schemars` rules: build one
+by hand only for what the table alone knows, as `email_taken` of the users. Any
 other error answers `500`, is logged, and shows its cause only when `APP_DEBUG=true`.

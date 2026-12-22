@@ -4,13 +4,11 @@ services:
     build: .
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"
-    # .env is for development: APP_DEBUG=true stays on the 127.0.0.1 port above, never on a public one.
-    env_file:
-      - path: .env
-        required: false
+    # The image runs in production, and does not read .env, which is for development. Its settings go here:
+    # .env.example lists them.
     environment:
-      HOST: "0.0.0.0"
-      PORT: "8000"
+      # The names that clients call the API by, separated by commas: another one answers 421.
+      APP_HOSTS: localhost
     volumes:
       - storage:/app/storage
 

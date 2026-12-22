@@ -93,6 +93,18 @@ async fn gives_an_email_to_one_user_only() -> Test {
     Ok(())
 }
 
+#[tokio::test]
+async fn ignores_the_case_of_an_email() -> Test {
+    let (_folder, client) = with_ada().await?;
+    let alan = add(&client, "Alan@Example.com", "Alan").await?;
+    let changed = client.patch("/v1/users/2", &email("ADA@example.com")).await?;
+
+    assert_eq!(alan.at("/data/email")?, "alan@example.com");
+    assert_eq!(add(&client, "Ada@example.com", "Other").await?.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(changed.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    Ok(())
+}
+
 fn email(address: &str) -> Value {
     json!({ "email": address })
 }

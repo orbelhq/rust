@@ -11,8 +11,7 @@ The tests of the routes are in `tests/feature/<domain>.rs`, which `tests/feature
 #[tokio::test]
 async fn creates_a_product() -> Test {
     let folder = tempfile::tempdir()?;
-    let config = Config { storage_path: folder.path().into(), ..Config::default() };
-    let client = Client::new(app::api(config).await?);
+    let client = Client::new(app::api(in_files(folder.path())).await?);
     let created = client.post("/v1/products", &json!({ "name": "Lamp", "price": 35.5 })).await?;
 
     assert_eq!(created.status(), StatusCode::CREATED);
@@ -22,7 +21,8 @@ async fn creates_a_product() -> Test {
 }
 ```
 
-- `Test` is `Result<(), Box<dyn Error>>`: a test uses `?`, never `unwrap`. The limits of AGENTS.md hold for tests too.
+- `Test` is `Result<(), Box<dyn Error>>` and `in_files` the settings with the tables in this folder, both of
+  `tests/feature/support.rs`. A test uses `?`, never `unwrap`. The limits of AGENTS.md hold for tests too.
 - Each test keeps its tables in a folder of its own, alive as long as its variable. A test that writes sessions, a cache
   or files sets `session_path`, `cache_path` and `upload_path` there too.
 - `answer.at("/errors/email")` reads one place of the JSON, by its JSON pointer; `answer.json::<T>()` reads the whole.

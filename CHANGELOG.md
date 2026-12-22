@@ -6,10 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] - 2026-12-22
+
 ### Added
 
 - `.ai/skills/orbel-response` and `.ai/skills/orbel-middleware`: what an endpoint returns, and what runs around the requests.
 - The section of a version in this file becomes the notes of its GitHub release.
+- The skills tell how to change several tables in one transaction, how to keep a date and an amount, what each
+  `StorageError` means, and how to sign in without telling who has an account.
 
 ### Changed
 
@@ -19,7 +23,14 @@ All notable changes to this project are documented in this file. The format foll
 - A domain is built from the `Context` of `src/context.rs`, which holds the settings and the storage.
 - The rows of a domain for `db seed` are in `src/database/seeds/`, a file for each.
 - Every test of the API is in `tests/feature/`, a file for each domain.
-- Requires `orbel` 0.1.0-alpha.3: a value that another row has is `StorageError::Duplicate`, not `Conflict`.
+- `Ada@example.com` and `ada@example.com` are one user: an email is kept in lower case.
+- `docker compose up` runs the API in production mode, with the settings of `compose.yaml`: it read `.env`, which is for
+  development, and could show the cause of an error to anyone. The build of the image keeps the crates that it has downloaded.
+- The check that a pull request holds one commit is in `parity.yml`, which only the skeleton keeps: a project no longer
+  has it.
+- Requires `orbel` 0.1.0-alpha.4: a value that another row has is `StorageError::Duplicate`, not `Conflict`, a field that
+  `Model::values` forgets is refused, `cargo xtask check` closes the ways around its rules, and only `infrastructure`
+  names `sqlx`. There was no skeleton 0.1.0-alpha.3.
 
 ## [0.1.0-alpha.2] - 2026-12-22
 

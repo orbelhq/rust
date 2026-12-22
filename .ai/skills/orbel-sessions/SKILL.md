@@ -6,8 +6,8 @@ description: Sign clients in and protect routes in an Orbel Rust API (Bearer ses
 # Sessions
 
 The handlers of sign-in live in the interface layer of a domain, `src/auth/interface.rs`, and check the credentials
-through its service. `Auth` is the state of its routes: `Accounts`, the service, and `Sessions`, made with
-`Sessions::new(&config)`.
+through its service. `Auth` is the state of its routes: `Accounts`, the service, and the `Sessions` of the `Context`, made
+with `Sessions::new(&config)` in `src/routes/api.rs`.
 
 ```rust
 /// `POST /v1/sessions`: a session for the account of these credentials, `401` otherwise.
@@ -31,8 +31,21 @@ pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<SignedIn
 ```
 
 - Check the credentials against a stored hash, never a password in clear: the crate `argon2`, inside
-  `tokio::task::spawn_blocking`, as it takes long on purpose. A wrong email and a wrong password answer the same `401`,
-  with the same message, after the same work.
+  `tokio::task::spawn_blocking`, as it takes long on purpose.
+- An unknown email and a wrong password take the same time and get the same answer, or anyone learns who has an account.
+  Verify the password in both cases, against the hash of a random text, made once at start, when the email is unknown.
+  `normalized` puts the email in lower case, as `src/users/domain.rs` does when it keeps one:
+
+```rust
+let account = self.table.select().filter("email", Some(normalized(&input.email))).first().await?;
+let hash = account.as_ref().map_or_else(|| self.unknown.clone(), |account| account.password_hash.clone());
+let is_right = spawn_blocking(move || is_password(&hash, &input.password)).await?;
+
+account.filter(|_| is_right).ok_or(AccountError::Refused)
+```
+
+- This answer is a `401` that says how to sign in:
+  `Problem::new(StatusCode::UNAUTHORIZED, "The email or the password is wrong.").with_header(WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"))`.
 - What a session holds, `SignedIn`, is a struct of its own that derives `Serialize` and `Deserialize`: an id and a name,
   never the account nor its hash.
 - `.require_session()` after a route answers `401` without `Authorization: Bearer <token>`; its handler takes

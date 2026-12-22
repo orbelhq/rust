@@ -13,7 +13,8 @@ A middleware is a layer of [tower](https://docs.rs/tower).
 | Some routes | `.layer(...)` on their `Router`, after them, in `src/<domain>/interface/routes.rs` |
 
 - Rate limit: `Throttle::new(60, Duration::from_mins(1))` answers `429` with `Retry-After`; a stricter one for a sign-in:
-  `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests. Behind a load balancer,
+  `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests, unless `Throttle::shared` gives
+  them a `RateCounter` of yours on a store that they share, such as Redis. Behind a load balancer,
   `TRUSTED_PROXIES=10.0.0.0/8` in `.env` counts each client by its address from `X-Forwarded-For`.
 - Browsers of other origins: `orbel::cors([HeaderValue::from_static("https://app.example.com")])`, with
   `.allow_credentials(true)` when that site signs in with the cookie.
@@ -38,5 +39,5 @@ covers the refused and the accepted request, then `cargo xtask check`.
 
 # Cache
 
-`Cache::new(config.cache_path)` keeps values in files: `cache.remember("stats.total", lifetime, async || count().await)` gives
+`Cache::new(&config.cache_path)`, a field of `Context`, keeps values in files: `cache.remember("stats.total", lifetime, async || count().await)` gives
 the value of the key, or that of the closure, then kept. `cargo run --bin orbel -- cache clear` empties it.

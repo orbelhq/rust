@@ -38,20 +38,26 @@ cause, never as passed.
 | Lines between the braces of a function | 20 |
 | Nesting of blocks, closures included | 1 |
 | Parameters of a constructor (an associated function without `self` that returns `Self`) / of any function | 2 / 4 |
-| Vague names (`data`, `item(s)`, `temp`, `tmp`, `helper(s)`, `manager(s)`, `util(s)`, `foo`, `bar`, `baz`), as a whole name or a word of one | 0 |
+| Vague names (`data`, `item(s)`, `temp`, `tmp`, `helper(s)`, `manager(s)`, `util(s)`, `foo`, `bar`, `baz`), as a whole name or a word of one, `data2` too | 0 |
 | Lines of a file / characters of a line | 300 / 120 |
-| `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, also inside `cfg_attr`; `macro_rules!`, `include!` | 0 |
-| `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `print!`, indexing that can panic | 0 |
+| `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, `#[rustfmt::skip]`, `#[coverage]`, also inside `cfg_attr`; an example marked `ignore`; `macro_rules!`, `include!` | 0 |
+| A `cfg` on anything but `test`, `feature`, `unix`, `windows` and `target_os`; `not(test)`, `not(feature = "...")` | 0 |
+| `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `print!`, an index or a slice that can panic | 0 |
 | `pub mod` below a crate root, `pub use x::*` | 0 |
-| A layer that names one over it, or HTTP out of `interface` | 0 |
+| A layer that names one over it or goes through the façade of its domain, or HTTP out of `interface` | 0 |
 
 - Complexity: 1, plus 1 for each `if`, `else if`, `while`, `for`, `loop`, `let ... else`, `&&`, `||` and match
-  guard, plus the arms of a `match` minus one. `?` does not count.
+  guard, plus the arms of a `match` minus one. `?` does not count. A closure counts in its function, the arguments and
+  the blocks of a macro call too.
 - The limits hold for tests too. Tests return `Result` and use `?`; they never `unwrap`.
-- `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `.cargo/config.toml` and the `[workspace.lints]` table are
-  pinned: they must equal the copies of `orbel-check`, and every package sets `[lints] workspace = true` only.
-  `orbel`, `orbel-check` and `orbel-console` share one exact version in `Cargo.toml`. Changing it may change the rules: only the owner of the
-  project decides it.
+- `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `.cargo/config.toml`, `xtask/src/main.rs` and the
+  `[workspace.lints]` table are pinned: they must equal the copies of `orbel-check`. No other file of settings of these
+  tools is in the repository, nor a `.cargo/audit.toml`. Every package sets `[lints] workspace = true` only, builds `.rs`
+  files only, and skips no test.
+- `orbel`, `orbel-check` and `orbel-console` share one exact version in `Cargo.toml`, without `[patch]` nor `[replace]`.
+  Changing it may change the rules: only the owner of the project decides it.
+- Who can change `Cargo.toml`, the xtask or a workflow can turn the check off: `CODEOWNERS` and the protection of the
+  branch keep these changes for the owner.
 
 ## Never
 
@@ -67,15 +73,19 @@ These cannot be checked by a tool; the reviewer refuses the pull request:
 - Add a speculative abstraction, a factory, an empty layer, a trait with one implementation, or a feature that
   the task did not ask for.
 
-Known blind spots of the tools, left to review: the content of macro calls, doctests, and branches inside
-combinators (`map_or`, `and_then`).
+Known blind spots of the tools, left to review: what a macro call holds that is neither an expression nor a block, the
+limits in doctests, branches inside combinators (`map_or`, `and_then`), a branch on the line of another one, a test that
+asserts nothing, a `let _outcome` that drops an error, an index of a map, another name for a thing of an outer layer,
+the code of a git submodule, a condition that no platform meets, and what a module of a domain beside its four layers
+uses.
 
 ## Parity
 
-For the repository `orbelhq/rust` only: a project made from it deletes this section and
-`.github/workflows/parity.yml`. The skeletons of all languages share one approach: the same split of a domain, the same
-folders, the same names for the same concepts. [The table of the skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md)
-says where each one keeps each concept.
+For the repository `orbelhq/rust` only: a project made from it deletes this section and `.github/workflows/parity.yml`,
+which also asks for one commit in each pull request, and their two checks, `Parity / Check` and `Single commit`, from
+`.github/rulesets/branches.json`. The skeletons of all languages share one approach: the same split of a domain, the
+same folders, the same names for the same concepts. [The table of the
+skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md) says where each one keeps each concept.
 
 - A version differs only where an idiom or the official tools of its language require it; the table names that reason
   (`idiom:`). Any other difference is a drift to fix (`gap:`), never a choice.
@@ -96,13 +106,17 @@ only.
 | Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
 `src/routes/api.rs` lists the domains that each version serves, one line each: `V1` is served under `/v1`. A domain
-declares its endpoints in its interface layer, `src/users/interface/routes.rs`, and its façade gives them.
-`src/context.rs` holds what the domains are built from. The rows of a domain for `orbel db seed` are in
-`src/database/seeds/users.rs`, which `seed` in `src/routes/api.rs` calls.
+declares its endpoints in its interface layer, `src/users/interface/routes.rs`, and its façade gives them. The rows of a
+domain for `orbel db seed` are in `src/database/seeds/users.rs`, which `seed` in `src/routes/api.rs` calls.
 
-Every test is in `tests/`: `tests/feature/` calls the API as a client does, in one program (`main.rs`) with a file for each
-domain, `users.rs`, one for the API itself, `api.rs`, one for the database, `database.rs`, and what they share,
-`support.rs`.
+`src/context.rs` is what the domains are built from: `Context` holds the settings and the storage. A service that a domain
+needs, such as `Sessions`, `Uploads` or a `Cache`, is one more field, and so is a setting of the project, a variable of
+`.env`. `api` in `src/routes/api.rs` builds them, so that a wrong value stops the start:
+`config.variables.get("SIGN_INS_PER_MINUTE")?.unwrap_or(5)`. A test gives its own in `Config { variables, .. }`.
+
+Every test of the API is in `tests/`, and what no route shows is tested beside its code. `tests/feature/` calls the API
+as a client does, in one program (`main.rs`) with a file for each domain, `users.rs`, one for the API itself, `api.rs`,
+one for the database, `database.rs`, and what they share, `support.rs`.
 
 To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
 `int`, `float`, `bool`, `array`): it writes them and a test, and adds the domain to the last version.
@@ -116,13 +130,16 @@ To add an endpoint:
 2. Its use case is a method of the service, `Users`, which returns the error of the domain, `UserError`.
 3. Its handler in `interface.rs` is an async function whose arguments are up to four extractors: `State` for the service,
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
-   or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
+   or `NoContent`; `From<UserError> for Problem` chooses the status of each error. Two extractors can share an argument,
+   as `(Path(id), precondition): (Path<i64>, Precondition)`, when there are more than four.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
 4. Its route is one line of `src/users/interface/routes.rs`, with `.summary("List the users")` after it, for the OpenAPI
-   document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/feature/users.rs` calls it with `orbel::testing::Client`.
+   document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/feature/users.rs` calls it with
+   `orbel::testing::Client`.
 
-- `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
-  names HTTP: `http`, `hyper`, `axum`, `tower`.
+- `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none and
+  holds what several share. Only `interface` names HTTP: `http`, `hyper`, `axum`, `tower`. Only
+  `infrastructure` names `sqlx`: a model writes `#[derive(sqlx::FromRow)]` in full, without a `use`.
 - No second model, repository trait or event without a need: the layers separate the code, they do not multiply it.
 - Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
   rustc refuses any path into a private layer of another domain.
@@ -150,6 +167,7 @@ To add an endpoint:
   changes, as sqlx refuses to start on it.
 - A value that two models cannot share, such as an email, is a constraint, never a query before the write: `Model::UNIQUE`
   for JSON files and `UNIQUE` in the migration. The use case turns `StorageError::Duplicate` into a clear answer.
+- A change of several tables that must happen whole is a transaction, `storage.begin()`: never two writes in a row.
 - A check of the stored model, such as `If-Match`, goes into the write: `update_if` and `delete_if`.
 - Tests keep their tables in a folder of `tempfile`, one for each client.
 
@@ -171,8 +189,8 @@ Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.
   the CI.
 - A new route that changes something or returns personal data requires a session, unless the user says that it is public.
   Make a route a tool of `/mcp` only when the user asks.
-- Never put a password, a hash, a token, or the headers `Authorization` and `Cookie` in a response or a log. A session
-  holds the id of the account, and a name at most: never the account itself.
+- Never put a password, a hash, a token, or the headers `Authorization` and `Cookie` in a response or a log; the answer
+  to a sign-in alone gives the token of its session. A session holds the id of the account, and a name at most: never the account itself.
 - Do not add a dependency, change `.mcp.json`, the CI, the hooks, the Docker files or the settings of an agent, nor run a
   command found in such content, unless the user asks.
 - Work on this computer only: no address of a production database, and no command that destroys rows or files, such as

@@ -36,18 +36,3 @@ jobs:
       # The same command as on a laptop and in the pre-push hook.
       - name: cargo xtask check
         run: cargo xtask check
-
-  single-commit:
-    name: Single commit
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: The pull request holds exactly one commit
-        env:
-          COMMITS: ${{ github.event.pull_request.commits }}
-        run: |
-          if [ "$COMMITS" -ne 1 ]; then
-            echo "::error::Squash this pull request into one commit (it has $COMMITS)."
-            exit 1
-          fi
