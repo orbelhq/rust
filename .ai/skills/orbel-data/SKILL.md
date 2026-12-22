@@ -74,6 +74,7 @@ writes. The `sqlx::Error` becomes a `StorageError` with `?`, so that a conflict 
 
 ## Seeds
 
-A domain has `pub(crate) async fn seed(products: &Products)` in `src/products/application/seed.rs`, which creates its rows through the
-service, with the crate `fake` and a fixed seed, as `src/users/application/seed.rs` does. `seed` in `src/routes.rs` calls it, and
+A domain has `pub(crate) async fn seed(products: &Products)` in `src/database/seeds/products.rs`, which `src/lib.rs`
+declares. It creates its rows through the service, with the crate `fake` and a fixed seed, as
+`src/database/seeds/users.rs` does. `seed` in `src/routes/api.rs` calls it, and
 `cargo run --bin orbel -- db seed` runs it.

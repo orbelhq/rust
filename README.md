@@ -49,13 +49,13 @@ serves the API on the same address.
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
-| `src/routes.rs` | The versions of the API, its middlewares, its storage and its seed |
-| `src/routes/v1.rs`, `src/routes/v1/` | Version 1 of your API: the list of its domains, and the routes of each in its file, `users.rs` |
+| `src/routes/api.rs` | The API: the domains that each version serves, one line each, and its middlewares |
+| `src/context.rs` | What the domains are built from: the settings and the storage |
+| `src/database/seeds/` | The rows of each domain for development, a file for each |
 | `database/migrations/` | The tables of the database |
-| `src/users.rs` | The façade of the users: what the routes and the other domains use |
-| `src/users/interface.rs` | The handlers of their routes and their public JSON |
+| `src/users.rs` | The façade of the users: its routes, and what the other domains use |
+| `src/users/interface.rs` | Their handlers and their public JSON; `interface/routes.rs` declares their endpoints |
 | `src/users/application.rs` | Their inputs and their use cases, without HTTP |
-| `src/users/application/seed.rs` | Their rows for development |
 | `src/users/domain.rs` | Their model |
 | `src/users/infrastructure.rs` | The access to their table |
 | `.ai/skills/` | How to do each task, for the coding agents |

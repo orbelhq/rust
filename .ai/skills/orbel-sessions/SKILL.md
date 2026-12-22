@@ -42,7 +42,7 @@ pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<SignedIn
   new session and the others a `401`.
 - `start` takes the name of the account, here its id. When a password changes or an account closes,
   `sessions.end_all(&id.to_string()).await?` ends its sessions on every device.
-- The files serve one server. For several behind a load balancer, set `config.session_store` in `src/routes.rs`, before
+- The files serve one server. For several behind a load balancer, set `config.session_store` in `src/routes/api.rs`, before
   `Sessions::new` and `App::new` read the settings, to a store that they share, as `Some(Arc::new(store))`:
   `DatabaseSessions::new(database)` for the database of `Storage::Database`, whose documentation has the migration and
   the task that deletes the expired rows, or `tower-sessions-redis-store` for Redis.
