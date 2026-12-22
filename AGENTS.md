@@ -133,6 +133,11 @@ To add an endpoint:
   calls `data` takes its role as name and `#[serde(rename = "data")]`.
 - Security: validate every value of a client before it reaches the application layer; SQL goes through
   placeholders; a secret never reaches a log or a response.
+- Log with the macros of [tracing](https://docs.rs/tracing), the values as plain or `?` fields, which are
+  quoted: `tracing::info!(user.id, "user created")`. Never write a value of a client as a `%` field or inside the text:
+  a line break in it would start a line of its own. Each line carries the id, the
+  method and the path of its request; a task of `tokio::spawn` keeps them with `.in_current_span()`. Every error of 500
+  or more is logged by itself. Never log a password, a token or a whole input.
 - Big O: paginate every list; never query inside a loop.
 - A model names its table and the values of its columns with `Model`; `Table<T>` keeps it in a JSON file or in a
   database, by `STORAGE_DRIVER`. For a query that `select()` cannot write, use the pool of `Database` with sqlx, whose

@@ -39,6 +39,19 @@ The routes of the users are open to anyone: protect them or remove them before y
 
 With Docker instead of Rust, `docker compose up` serves the API on the same address.
 
+## Finding a Bug
+
+The API writes its log on the standard output. A line of your own is one macro of
+[tracing](https://docs.rs/tracing), as in `src/users/interface.rs`:
+
+```rust
+tracing::info!(user.id, "user created");
+```
+
+Each line carries the id, the method and the path of its request. The id is also the `X-Request-Id` of the answer: search
+the log for it to read all that the request did. An error of 500 or more is logged with its cause, and `LOG_LEVEL=debug`
+in `.env` adds one line for each request and the SQL queries.
+
 ## Where Things Are
 
 | Path | Holds |

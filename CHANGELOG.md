@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- `tracing`, to log from your code: `tracing::info!(user.id, "user created")` when a user is created. `README.md` tells
+  how to find a bug with the log, `AGENTS.md` how to write a line.
 - The API itself: `cargo run` serves the example domain `users` under `/v1`, with its façade and
   its four layers (`interface`, `application`, `domain`, `infrastructure`), validation, pages,
   preconditions, users kept in JSON files or, by `STORAGE_DRIVER`, in a database with its migrations, a limit of 60 requests a minute for each client, and the
