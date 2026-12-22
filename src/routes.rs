@@ -18,12 +18,12 @@ pub async fn api(config: Config) -> Result<Api, Box<dyn Error>> {
 
     Ok(App::new(config)
         // Each client, by its IP address, makes 60 requests a minute at most: 429 with Retry-After beyond.
-        .middleware(Throttle::new(60, Duration::from_mins(1)))
+        .layer(Throttle::new(60, Duration::from_mins(1)))
         .version(1, first_version(pool))
         .build()?)
 }
 
 /// Version 1, served under `/v1`: one line for each domain.
-fn first_version(pool: SqlitePool) -> Router<()> {
-    Router::new(()).nest("/users", users::routes(Users::new(pool)))
+fn first_version(pool: SqlitePool) -> Router {
+    Router::new().nest("/users", users::routes(Users::new(pool)))
 }

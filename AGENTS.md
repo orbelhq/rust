@@ -82,8 +82,8 @@ To add an endpoint:
    `Patch<T>` may also be `null`. Rules: `#[input(email, url, min = 3, max = 80, name = "type")]`. A list of choices is
    an enum with `#[derive(Choice)]`.
 2. Its use case is a method of the service, `Users`, which returns the error of the domain, `UserError`.
-3. Its handler in `interface.rs` is an async function: the service first, then up to three extractors in the order of
-   the request (`Path`, `Query`, `Paging`, `Target`, `Precondition`, `Body`). It returns `Resource`, `Created`, `Page`
+3. Its handler in `interface.rs` is an async function whose arguments are up to four extractors: `State` for the service,
+   then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
 4. Its route is one line of `routes`, with `.summary("List the users")` after it, for the OpenAPI document. `.mcp()`
