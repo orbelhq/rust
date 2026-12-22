@@ -47,30 +47,69 @@ use a database run the same migrations: give them the address of a server of tha
 
 For a query that `select()` cannot write, `Storage::Database(database)` holds the pool of sqlx, one variant for each
 database: `Database::Sqlite(pool)`, `Database::Postgres(pool)`, `Database::MySql(pool)`. The text is a literal and the
-values are bound, `?` on SQLite and MySQL, `$1` on PostgreSQL:
+values are bound, `?` on SQLite and MySQL, `$1` on PostgreSQL. It goes in `infrastructure`, the only layer that names `sqlx`:
 
 ```rust
 sqlx::query_as::<_, Product>("SELECT * FROM products WHERE price <= ? LIMIT 20").bind(highest).fetch_all(pool).await?
 ```
+
+`select()` has no join, no `OR` and no search in a text: such a list is a query of its own.
 
 Paginate every list, and never query inside a loop over rows: read them with one `JOIN`. SQLite keeps the date of a model as
 `2026-12-22T10:00:00.000000000Z`: bind that text to compare a date with its column.
 
 ## Several tables at once
 
-A change of several tables that must happen whole is a transaction of sqlx, in the infrastructure layer. Every query goes
-through it, never through a `Table`, which would wait for another connection:
+A change of several tables that must happen whole is a transaction, in the use case of a service that holds the `Storage`.
+The code is the same with JSON files and with a database:
 
 ```rust
-let mut transaction = pool.begin().await?;
-sqlx::query("UPDATE stocks SET count = count - ? WHERE product_id = ?").bind(count).bind(product).execute(&mut *transaction).await?;
-sqlx::query("INSERT INTO orders (product_id, count) VALUES (?, ?)").bind(product).bind(count).execute(&mut *transaction).await?;
+let transaction = self.storage.begin().await?;
+let product = transaction.table::<Product>().update_if(id, in_stock, |product| product.stock -= 1).await?;
+let product = product.ok_or(OrderError::MissingProduct(id))?;
+let order = transaction.table().create(Order { id: 0, product_id: product.id }).await?;
 transaction.commit().await?;
 ```
 
-An error before `commit` undoes it all. On SQLite, start with `pool.begin_with("BEGIN IMMEDIATE")` when it reads before it
-writes. The `sqlx::Error` becomes a `StorageError` with `?`, so that a conflict answers `409` and a database that is down
-`503`.
+An error, or a transaction that is dropped before `commit`, stores nothing. A transaction is the only code that opens the
+table of another domain, whose façade exports `Product` and `in_stock` for it. `in_stock` is a rule of
+`src/products/application.rs`, and the only place out of `interface` where a `Problem` is made, as `update_if` takes one:
+
+```rust
+pub(crate) fn in_stock(product: &Product) -> orbel::Result<()> {
+    if product.stock > 0 { Ok(()) } else { Err(Problem::new(StatusCode::CONFLICT, "This product is out of stock.")) }
+}
+```
+
+No other change comes between this check and the write, whereas a model read with `find` can change before the commit. Keep
+the transaction short, and use only its own tables until its end: another one may wait for it, then answer `503`. The commit
+of JSON files is not atomic for a crash, that of a database is.
+
+For a query of your own in a transaction, use that of sqlx, `pool.begin()`, and send every query through it.
+
+## Errors
+
+| `StorageError` | Cause | Answer |
+| --- | --- | --- |
+| `Duplicate` | Another row has the value of a `UNIQUE` column | `409`, or a `422` on the field, as `EmailTaken` |
+| `Reference` | A foreign key: another row names the one to delete, or no row has the id | `409` |
+| `Full` | The table is over 8 MiB, or the disk is full | `507` |
+| `Unavailable` | The database is down, or a transaction keeps the tables too long | `503` |
+
+JSON files have no foreign key: the service that deletes a row deletes, or refuses to leave, those that name it.
+
+## Dates and amounts
+
+A moment is an `OffsetDateTime` of the crate `time`: `cargo add time --features serde-well-known`, and the feature `time` of
+`sqlx`. The model and the inputs write it in RFC 3339, and the response shows the same:
+
+```rust
+#[serde(with = "time::serde::rfc3339")]
+#[schemars(with = "String", extend("format" = "date-time"))]
+ordered_at: OffsetDateTime,
+```
+
+The model has no `JsonSchema`, so it takes the first line only. An amount of money is an `i64` in its smallest unit, such as cents: an `f64` rounds.
 
 ## Seeds
 

@@ -1,13 +1,12 @@
 use std::error::Error;
 use std::fmt;
-use std::mem::take;
 
 use orbel::{Page, Paging, StorageError, Table};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use strum::IntoStaticStr;
 
-use super::domain::User;
+use super::domain::{User, normalized};
 
 /// The query of a list: `?name=Ada&sort=-id`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -79,7 +78,7 @@ impl Users {
 
     pub(crate) async fn create(&self, input: CreateUser) -> Result<User, UserError> {
         // The table gives the id.
-        Ok(self.0.create(User { id: 0, email: input.email, name: input.name }).await?)
+        Ok(self.0.create(User { id: 0, email: normalized(&input.email), name: input.name }).await?)
     }
 
     /// Changes the fields sent, unless `allow` refuses the stored version: nothing comes between the two.
@@ -104,8 +103,13 @@ impl Users {
 
 impl UpdateUser {
     fn apply(self, user: &mut User) {
-        user.email = self.email.unwrap_or_else(|| take(&mut user.email));
-        user.name = self.name.unwrap_or_else(|| take(&mut user.name));
+        if let Some(email) = self.email {
+            user.email = normalized(&email);
+        }
+
+        if let Some(name) = self.name {
+            user.name = name;
+        }
     }
 }
 

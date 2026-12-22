@@ -5,7 +5,7 @@ use crate::users::application::Users;
 
 /// The routes of the users: method, path and handler, then the summary. The handler gives the input and the output.
 ///
-/// They are an example, open to anyone: before you put the API online, protect those that change something with
+/// They are an example, open to anyone, and show emails: before you put the API online, protect them with
 /// `.require_session()`, or remove them.
 pub(crate) fn routes(service: Users) -> Router {
     Router::new()

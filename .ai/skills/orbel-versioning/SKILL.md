@@ -14,6 +14,7 @@ description: Version the routes of an Orbel Rust API and document them. Use when
   domains stay, and serve the same routes in both.
 - Deprecate an old version: `cargo run --bin orbel -- version deprecate 1 --sunset 2027-07-01` writes `.deprecate(1, ...)`
   in `src/routes/api.rs`; its answers carry the headers `Deprecation` and `Sunset`. It goes on answering until you remove it.
+  The command adds the crate `time` to `Cargo.toml` for these dates.
 
 # Documentation
 

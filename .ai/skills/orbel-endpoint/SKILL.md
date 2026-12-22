@@ -8,7 +8,8 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 1. The input, if any, in `src/<domain>/application.rs`: a struct `PublishProduct` with
    `#[derive(Debug, Deserialize, JsonSchema)]` and its rules in `#[schemars(...)]`.
 2. The rule in the service: `pub(crate) async fn publish(&self, id: i64, input: PublishProduct) -> Result<Product,
-   ProductError>`. A new failure is a variant of `ProductError`.
+   ProductError>`. A new failure is a variant of `ProductError`; a domain that `make resource` has just written
+   has none: write it as `UserError`, with its `From<StorageError>`.
 3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last.
    `From<ProductError> for Problem` gives the status of the new failure.
 4. One route in `src/<domain>/interface/routes.rs`: `.post("/products/{id}/publish", publish)`, then
@@ -24,5 +25,6 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 | The page, `?page=2&per_page=20` | `paging: Paging` |
 | The JSON body, validated | `Json(input): Json<CreateProduct>` |
 | A form with files, validated | `Form(input): Form<CreateAvatar>` |
+| Two of them in one argument, when there are more than four | `(Path(id), precondition): (Path<i64>, Precondition)` |
 
 What the handler returns is in the skill `orbel-response`.
