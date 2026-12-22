@@ -1,6 +1,6 @@
 use orbel::Router;
 
-use super::{create, delete, list, show, update};
+use super::{create, deactivate, delete, list, show, update};
 use crate::users::application::Users;
 
 /// The routes of the users: method, path and handler, then the summary. The handler gives the input and the output.
@@ -17,6 +17,8 @@ pub(crate) fn routes(service: Users) -> Router {
         .summary("Show a user")
         .patch("/users/{id}", update)
         .summary("Change a user")
+        .post("/users/{id}/deactivate", deactivate)
+        .summary("Deactivate a user")
         .delete("/users/{id}", delete)
         .summary("Delete a user")
         .with_state(service)

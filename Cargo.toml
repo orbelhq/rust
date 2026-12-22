@@ -18,6 +18,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate"] }
 strum = { version = "0.28.0", features = ["derive"] }
+thiserror = "2.0.21"
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "fmt"] }
@@ -38,9 +39,9 @@ resolver = "3"
 
 [workspace.dependencies]
 # The Orbel core and its strict rules, at the same exact version: a new version may change the rules.
-orbel = "=0.1.0-alpha.4"
-orbel-check = "=0.1.0-alpha.4"
-orbel-console = "=0.1.0-alpha.4"
+orbel = "=0.1.0-alpha.5"
+orbel-check = "=0.1.0-alpha.5"
+orbel-console = "=0.1.0-alpha.5"
 
 # Pinned by orbel-check: every package sets `[lints] workspace = true`.
 [workspace.lints.rust]

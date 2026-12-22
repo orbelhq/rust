@@ -10,7 +10,7 @@ async fn shows_a_user() -> Test {
     let (_folder, client) = with_ada().await?;
     let shown = client.get("/v1/users/1").await?;
 
-    assert_eq!(shown.at("/data")?, json!({ "id": 1, "email": "ada@example.com", "name": "Ada" }));
+    assert_eq!(shown.at("/data")?, json!({ "id": 1, "email": "ada@example.com", "name": "Ada", "active": true }));
     Ok(())
 }
 
@@ -19,8 +19,34 @@ async fn changes_only_the_fields_sent() -> Test {
     let (_folder, client) = with_ada().await?;
     let changed = client.patch("/v1/users/1", &json!({ "name": "Ada L." })).await?;
 
-    assert_eq!(changed.at("/data")?, json!({ "id": 1, "email": "ada@example.com", "name": "Ada L." }));
+    assert_eq!(changed.at("/data")?, json!({ "id": 1, "email": "ada@example.com", "name": "Ada L.", "active": true }));
     assert_eq!(client.get("/v1/users/1").await?.body(), changed.body());
+    Ok(())
+}
+
+#[tokio::test]
+async fn deactivates_a_user_once() -> Test {
+    let (_folder, client) = with_ada().await?;
+
+    let deactivated = client.post("/v1/users/1/deactivate", &json!({})).await?;
+    assert_eq!((deactivated.status(), deactivated.body().is_empty()), (StatusCode::NO_CONTENT, true));
+    assert_eq!(client.get("/v1/users/1").await?.at("/data/active")?, false);
+    let refused = client.post("/v1/users/1/deactivate", &json!({})).await?;
+    assert_eq!(
+        (refused.status(), refused.at("/detail")?),
+        (StatusCode::CONFLICT, "The user is already deactivated.".into())
+    );
+    assert_eq!(client.post("/v1/users/9/deactivate", &json!({})).await?.status(), StatusCode::NOT_FOUND);
+    Ok(())
+}
+
+#[tokio::test]
+async fn never_takes_the_state_of_a_user_from_a_client() -> Test {
+    let (_folder, client) = with_ada().await?;
+    let alan = json!({ "email": "alan@example.com", "name": "Alan", "active": false });
+
+    assert_eq!(client.post("/v1/users", &alan).await?.at("/data/active")?, true);
+    assert_eq!(client.patch("/v1/users/2", &json!({ "active": false })).await?.at("/data/active")?, true);
     Ok(())
 }
 

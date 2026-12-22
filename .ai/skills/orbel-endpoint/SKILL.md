@@ -7,8 +7,9 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 
 1. The input, if any, in `src/<domain>/application.rs`: a struct `PublishProduct` with
    `#[derive(Debug, Deserialize, JsonSchema)]` and its rules in `#[schemars(...)]`.
-2. The rule in the service: `pub(crate) async fn publish(&self, id: i64, input: PublishProduct) -> Result<Product,
-   ProductError>`. A new failure is a variant of `ProductError`; a domain that `make resource` has just written
+2. The rule in the model, `Product::publish(&mut self)`, which changes it or refuses with a `ProductRefusal`, and its use case in
+   the service, `self.0.try_update(id, Product::publish)`, as `Users::deactivate`. A new failure is a variant of
+   `ProductRefusal` or `ProductError`; a domain that `make resource` has just written
    has none: write it as `UserError`, with its `From<StorageError>`.
 3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last.
    `From<ProductError> for Problem` gives the status of the new failure.

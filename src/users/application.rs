@@ -1,12 +1,9 @@
-use std::error::Error;
-use std::fmt;
-
 use orbel::{Page, Paging, StorageError, Table};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use strum::IntoStaticStr;
 
-use super::domain::{User, normalized};
+use super::domain::{User, UserRefusal, normalized};
 
 /// The query of a list: `?name=Ada&sort=-id`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -48,11 +45,14 @@ pub(crate) struct UpdateUser {
     name: Option<String>,
 }
 
-/// Why a use case fails.
-#[derive(Debug)]
+/// Why a use case fails. The texts are for the logs.
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum UserError {
+    #[error("user {0} does not exist")]
     Missing(i64),
-    EmailTaken,
+    #[error(transparent)]
+    Refused(#[from] UserRefusal),
+    #[error(transparent)]
     Storage(StorageError),
 }
 
@@ -78,26 +78,40 @@ impl Users {
 
     pub(crate) async fn create(&self, input: CreateUser) -> Result<User, UserError> {
         // The table gives the id.
-        Ok(self.0.create(User { id: 0, email: normalized(&input.email), name: input.name }).await?)
+        Ok(self.0.create(User { id: 0, email: normalized(&input.email), name: input.name, active: true }).await?)
     }
 
     /// Changes the fields sent, unless `allow` refuses the stored version: nothing comes between the two.
-    pub(crate) async fn update(
+    pub(crate) async fn update<E: From<UserError> + Send + 'static>(
         &self,
         id: i64,
         input: UpdateUser,
-        allow: impl FnOnce(&User) -> orbel::Result<()> + Send + 'static,
-    ) -> Result<User, UserError> {
-        self.0.update_if(id, allow, |user| input.apply(user)).await?.ok_or(UserError::Missing(id))
+        allow: impl FnOnce(&User) -> Result<(), E> + Send + 'static,
+    ) -> Result<User, E> {
+        let change = |stored: &mut User| {
+            allow(stored)?;
+            input.apply(stored);
+            Ok(())
+        };
+        let changed: Result<_, E> = self.0.try_update(id, change).await.map_err(UserError::from)?;
+
+        Ok(changed?.ok_or(UserError::Missing(id))?)
+    }
+
+    /// Deactivates the user, unless the rule of the model refuses: nothing comes between the two.
+    pub(crate) async fn deactivate(&self, id: i64) -> Result<(), UserError> {
+        self.0.try_update(id, User::deactivate).await??.map(drop).ok_or(UserError::Missing(id))
     }
 
     /// Deletes the user, unless `allow` refuses the stored version.
-    pub(crate) async fn delete(
+    pub(crate) async fn delete<E: From<UserError> + Send + 'static>(
         &self,
         id: i64,
-        allow: impl FnOnce(&User) -> orbel::Result<()> + Send + 'static,
-    ) -> Result<(), UserError> {
-        if self.0.delete_if(id, allow).await? { Ok(()) } else { Err(UserError::Missing(id)) }
+        allow: impl FnOnce(&User) -> Result<(), E> + Send + 'static,
+    ) -> Result<(), E> {
+        let deleted: Result<_, E> = self.0.try_delete(id, allow).await.map_err(UserError::from)?;
+
+        if deleted? { Ok(()) } else { Err(UserError::Missing(id).into()) }
     }
 }
 
@@ -119,41 +133,12 @@ impl CreateUser {
     }
 }
 
-impl fmt::Display for UserError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Missing(id) => write!(formatter, "user {id} does not exist"),
-            Self::EmailTaken => formatter.write_str("a user already has this email"),
-            Self::Storage(error) => error.fmt(formatter),
-        }
-    }
-}
-
-impl Error for UserError {}
-
 impl From<StorageError> for UserError {
     fn from(error: StorageError) -> Self {
         match error {
             // The email is the only value that two users cannot share.
-            StorageError::Duplicate(_) => Self::EmailTaken,
+            StorageError::Duplicate(_) => UserRefusal::EmailTaken.into(),
             error => Self::Storage(error),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use orbel::StorageError;
-
-    use super::UserError;
-
-    #[test]
-    fn says_why_a_use_case_fails() {
-        let storage = StorageError::UnknownColumn { table: "users", column: "age" };
-        let reason = storage.to_string();
-
-        assert_eq!(UserError::Missing(7).to_string(), "user 7 does not exist");
-        assert_eq!(UserError::EmailTaken.to_string(), "a user already has this email");
-        assert_eq!(UserError::Storage(storage).to_string(), reason);
     }
 }

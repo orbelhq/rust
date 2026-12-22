@@ -102,7 +102,7 @@ only.
 | Façade | `src/users.rs` | `service`, which joins the layers; `routes`, for `src/routes/api.rs`; the `pub use` of what the other domains use |
 | Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON); `interface/routes.rs`, the endpoints |
 | Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive |
-| Domain | `src/users/domain.rs` | The model |
+| Domain | `src/users/domain.rs` | The model, its rules and what they refuse |
 | Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
 `src/routes/api.rs` lists the domains that each version serves, one line each: `V1` is served under `/v1`. A domain
@@ -127,7 +127,8 @@ To add an endpoint:
    be missing, `Patch<T>` with `#[serde(default)]` tells a missing field from `null`. Its rules are those of `schemars`:
    `#[schemars(email, url, length(min = 3, max = 80), range(min = 1))]`. A list of choices is an enum with the same
    derives. A rule that these cannot write is a type that checks itself, with `#[serde(try_from = "...")]`.
-2. Its use case is a method of the service, `Users`, which returns the error of the domain, `UserError`.
+2. Its rule, if any, is a method of the model that changes it or refuses, `User::deactivate`. Its use case is a method of the
+   service, `Users`, which returns the error of the domain, `UserError`.
 3. Its handler in `interface.rs` is an async function whose arguments are up to four extractors: `State` for the service,
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error. Two extractors can share an argument,
@@ -138,8 +139,8 @@ To add an endpoint:
    `orbel::testing::Client`.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none and
-  holds what several share. Only `interface` names HTTP: `http`, `hyper`, `axum`, `tower`. Only
-  `infrastructure` names `sqlx`: a model writes `#[derive(sqlx::FromRow)]` in full, without a `use`.
+  holds what several share. Only `interface` names HTTP: `http`, `hyper`, `axum`, `tower`, and `Problem` or
+  `orbel::Result`. Only `infrastructure` names `sqlx`: a model writes `#[derive(sqlx::FromRow)]` in full, without a `use`.
 - No second model, repository trait or event without a need: the layers separate the code, they do not multiply it.
 - Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
   rustc refuses any path into a private layer of another domain.
@@ -168,7 +169,8 @@ To add an endpoint:
 - A value that two models cannot share, such as an email, is a constraint, never a query before the write: `Model::UNIQUE`
   for JSON files and `UNIQUE` in the migration. The use case turns `StorageError::Duplicate` into a clear answer.
 - A change of several tables that must happen whole is a transaction, `storage.begin()`: never two writes in a row.
-- A check of the stored model, such as `If-Match`, goes into the write: `update_if` and `delete_if`.
+- A check of the stored model, such as `If-Match`, goes into the write, `try_update` and `try_delete`, and so
+  does a rule of the model: `self.0.try_update(id, User::deactivate)`.
 - Tests keep their tables in a folder of `tempfile`, one for each client.
 
 ## Skills
