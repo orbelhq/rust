@@ -11,7 +11,7 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
    ProductError>`. A new failure is a variant of `ProductError`.
 3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last.
    `From<ProductError> for Problem` gives the status of the new failure.
-4. One route in `products_routes` of `src/routes/v1.rs`: `.post("/products/{id}/publish", products::publish)`, then
+4. One route in `src/routes/v1/products.rs`: `.post("/products/{id}/publish", products::publish)`, then
    `.summary("Publish a product")`. The types of the handler give the input and the output to the OpenAPI document.
 5. A test in `tests/feature/<domain>.rs`, then `cargo xtask check`.
 
@@ -25,15 +25,4 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 | The JSON body, validated | `Json(input): Json<CreateProduct>` |
 | A form with files, validated | `Form(input): Form<CreateAvatar>` |
 
-| Return | Answer |
-| --- | --- |
-| `Ok(Resource(product.into()))`, a `Result<Resource<ProductResponse>>` | `200` with `{"data": ...}` |
-| `Ok(page.map(ProductResponse::from))`, a `Result<Page<ProductResponse>>` | `200` with `data` and `meta` |
-| `Ok(Created::new(target.member(product.id), product.into()))`, with `target: Target` | `201` with `Location` |
-| `Ok(NoContent)` | `204` |
-| `Err(Problem::new(StatusCode::CONFLICT, "Already published."))` | An RFC 9457 problem |
-
-The result is `orbel::Result`, whose error is a `Problem`: `?` turns the error of the domain into it. A `GET` answers an
-`ETag`, and `304` to a matching `If-None-Match`. A change takes `precondition: Precondition` and gives
-`unchanged(precondition)` to the use case, which checks it in the write with `update_if` or `delete_if`: `412` when
-`If-Match` names another version than the stored one.
+What the handler returns is in the skill `orbel-response`.

@@ -19,11 +19,13 @@ It writes the domain, from the name of the model in PascalCase and its fields (`
 | `src/products/application.rs` | application | `CreateProduct`, `UpdateProduct`, and the service `Products`; add a `ProductError` with your first rule, as `UserError` |
 | `src/products/domain.rs` | domain | `Product`, the model |
 | `src/products/infrastructure.rs` | infrastructure | The access to the table: `table` and the impl of `Model` |
-| `src/routes/v1.rs` | routes | The function `products_routes`, one line for each route, listed in `DOMAINS` |
+| `src/routes/v1/products.rs` | routes | The function `routes`, one line for each route |
 | `tests/feature/products.rs` | test | The routes, as a client calls them |
 
-It declares the domain in `src/lib.rs`, its test in `tests/feature/main.rs`, and adds it to the last version, here `src/routes/v1.rs`. `orbel-console` 0.1.0-alpha.2 still puts the routes in the
-façade and the test in `tests/`: until the next release, move them as those of the users. Run `cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a migration: skill `orbel-data`.
+It declares the domain in `src/lib.rs`, its test in `tests/feature/main.rs`, and lists its routes in
+`DOMAINS` of the last version, here `src/routes/v1.rs`. `orbel-console` 0.1.0-alpha.2 still puts the routes in the façade and
+the test in `tests/`: until the next release, move them as those of the users. Run `cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a
+migration: skill `orbel-data`.
 
 Design first: `cargo run --bin orbel -- make api openapi.json` does the same for each `POST /v1/products` of an OpenAPI
 document in JSON, with the rules of the schema of its body. A domain that exists is left as it is. The command says

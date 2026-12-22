@@ -8,7 +8,7 @@ use sqlx::migrate::Migrator;
 
 use crate::users;
 
-/// The API of the configuration, with every version of its routes: a file for each, `v1.rs`, `v2.rs`...
+/// The API of the configuration, with every version of its routes: a file and its folder for each, `v1.rs`, `v2.rs`...
 ///
 /// # Errors
 ///
