@@ -3,7 +3,8 @@
 The single source of rules for every agent and every human. `CLAUDE.md`, `.github/copilot-instructions.md` and
 `.cursor/rules/project.mdc` only point here: never copy a rule into them.
 
-This is an API built with Orbel for Rust (`orbelhq/rust-framework`). It only serves JSON. The domain `users` is the
+This is the skeleton of the Orbel framework for Rust: an API built with the crate `orbel` (`orbelhq/rust-framework`),
+that only serves JSON. The framework itself never lives here. The domain `users` is the
 example to follow: replace it once yours exists.
 
 ## Verify
@@ -68,6 +69,18 @@ These cannot be checked by a tool; the reviewer refuses the pull request:
 
 Known blind spots of the tools, left to review: the content of macro calls, doctests, and branches inside
 combinators (`map_or`, `and_then`).
+
+## Parity
+
+For the repository `orbelhq/rust` only: a project made from it deletes this section and
+`.github/workflows/parity.yml`. The skeletons of all languages share one approach: the same split of a domain, the same
+folders, the same names for the same concepts. [The table of the skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md)
+says where each one keeps each concept.
+
+- A version differs only where an idiom or the official tools of its language require it; the table names that reason
+  (`idiom:`). Any other difference is a drift to fix (`gap:`), never a choice.
+- A new folder or file enters the table first. Blocking, in CI (`Parity`): a file that no concept holds, or a file of
+  the table that is missing. In review: names and behaviour, which no tool compares.
 
 ## Where code goes
 
@@ -134,6 +147,8 @@ Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.
 ## Before you hand back
 
 1. Reread your diff: over-engineering, dead code, useless comments, vague names, a layer crossed.
-2. Run `cargo xtask check` and read its whole output.
-3. Fix each failure at its cause, without disabling a rule or changing a test to pass.
-4. Report facts: what you verified, what failed, and what you could not run, with the reason.
+2. Check the parity (in the skeleton itself): a change of a folder, a concept or a behaviour matches the other
+   skeletons and their table, or a named idiom explains the difference.
+3. Run `cargo xtask check` and read its whole output.
+4. Fix each failure at its cause, without disabling a rule or changing a test to pass.
+5. Report facts: what you verified, what failed, and what you could not run, with the reason.
