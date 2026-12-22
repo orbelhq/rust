@@ -1,0 +1,17 @@
+name: Parity
+
+# The same concepts in every language: the table and its check are in orbelhq/.github, folder parity/.
+# Only for the skeleton itself: a project made from it deletes this file.
+on:
+  push:
+    branches: [main, '[0-9]+.x']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: Parity
+    if: github.repository == 'orbelhq/rust'
+    uses: orbelhq/.github/.github/workflows/parity.yml@main
