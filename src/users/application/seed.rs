@@ -3,7 +3,7 @@ use fake::faker::name::en::Name;
 use fake::rand::SeedableRng;
 use fake::rand::rngs::StdRng;
 
-use super::application::{CreateUser, UserError, Users};
+use super::{CreateUser, UserError, Users};
 
 /// Creates 20 users with plausible names, the same ones each time.
 pub(crate) async fn seed(users: &Users) -> Result<(), UserError> {

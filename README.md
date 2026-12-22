@@ -46,12 +46,14 @@ With Docker instead of Rust, `docker compose up` serves the API on the same addr
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
 | `src/routes.rs` | The versions of the API, its middlewares, its storage and its seed |
-| `src/routes/v1.rs` | Version 1, one line for each domain |
-| `src/routes/users.rs` | The routes of the users, one line for each |
+| `src/routes/v1.rs` | The routes of version 1, a function for each domain |
 | `database/migrations/` | The tables of the database |
-| `src/users/application.rs` | The model of the users, their inputs and their use cases, without HTTP |
+| `src/users.rs` | The façade of the users: what the routes and the other domains use |
 | `src/users/interface.rs` | The handlers of their routes and their public JSON |
-| `src/users/seed.rs` | Their rows for development |
+| `src/users/application.rs` | Their inputs and their use cases, without HTTP |
+| `src/users/application/seed.rs` | Their rows for development |
+| `src/users/domain.rs` | Their model |
+| `src/users/infrastructure.rs` | The access to their table |
 | `.ai/skills/` | How to do each task, for the coding agents |
 | `tests/` | The API as a client calls it |
 

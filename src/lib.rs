@@ -1,8 +1,8 @@
 //! A JSON API built with Orbel for Rust.
 //!
-//! Each domain is a module of this crate: `users.rs` is its façade, `users/interface.rs` its HTTP layer and
-//! `users/application.rs` its models and use cases. `routes.rs` builds the API, `routes/v1.rs` is its
-//! version 1, and `routes/users.rs` holds the routes of the users.
+//! Each domain is a module of this crate: `users.rs` is its façade, and `users/` holds its four layers, `interface.rs`,
+//! `application.rs`, `domain.rs` and `infrastructure.rs`. `routes.rs` builds the API, and `routes/v1.rs` holds the
+//! routes of its version 1, one function for each domain.
 
 mod routes;
 mod users;

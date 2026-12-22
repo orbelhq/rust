@@ -1,10 +1,19 @@
-//! The users: `application` holds the model and its use cases, `interface` the handlers of their routes, `seed`
-//! the rows of development.
+//! The façade of the users: the routes and the other domains use what it exports, and nothing else.
+//!
+//! `interface` holds the handlers of their routes, `application` their use cases, `domain` their model and
+//! `infrastructure` their table.
 
 mod application;
+mod domain;
+mod infrastructure;
 mod interface;
-mod seed;
 
-pub(crate) use application::Users;
+use orbel::Storage;
+
+pub(crate) use application::{Users, seed};
 pub(crate) use interface::{create, delete, list, show, update};
-pub(crate) use seed::seed;
+
+/// The use cases of the users kept in this storage.
+pub(crate) fn service(storage: &Storage) -> Users {
+    Users::new(infrastructure::table(storage))
+}

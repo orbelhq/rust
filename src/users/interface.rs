@@ -6,7 +6,8 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::json;
 
-use super::application::{CreateUser, ListUsers, UpdateUser, User, UserError, Users};
+use super::application::{CreateUser, ListUsers, UpdateUser, UserError, Users};
+use super::domain::User;
 
 /// The JSON of a user: the public contract of the API.
 #[derive(Debug, Serialize, JsonSchema)]
