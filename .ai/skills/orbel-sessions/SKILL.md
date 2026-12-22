@@ -1,0 +1,47 @@
+---
+name: orbel-sessions
+description: Sign clients in and protect routes in an Orbel Rust API (Bearer sessions, cookie and CSRF, rate limit). Use when adding a login, a logout or a private route.
+---
+
+# Sessions
+
+The handlers of sign-in live in the interface layer of a domain, `src/auth/interface.rs`, and check the credentials
+through its service. `Auth` is the state of its routes: `Accounts`, the service, and `Sessions`, made with
+`Sessions::new(&config)`.
+
+```rust
+/// `POST /v1/sessions`: a session for the account of these credentials, `401` otherwise.
+pub(crate) async fn sign_in(
+    State(auth): State<Auth>,
+    Json(input): Json<Credentials>,
+) -> Result<Resource<SessionResponse>> {
+    let account = auth.accounts.check(input).await?;
+    let session = auth.sessions.start(account).await?;
+
+    Ok(Resource(SessionResponse { token: session.token().to_owned() }))
+}
+
+/// `DELETE /v1/sessions`, on a route with `.require_session()`.
+pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<Account>) -> Result<NoContent> {
+    auth.sessions.end(&session).await?;
+
+    Ok(NoContent)
+}
+```
+
+- Check the credentials against a stored hash, never a password in clear: the crate `argon2`, inside
+  `tokio::task::spawn_blocking`, as it takes long on purpose. A wrong email and a wrong password answer the same `401`,
+  with the same message, after the same work.
+- What a session holds, `Account`, derives `Serialize` and `Deserialize`: an id and a name, never the hash.
+- `.require_session()` after a route answers `401` without `Authorization: Bearer <token>`; its handler takes
+  `session: Session<Account>` and reads `session.values`.
+- Tokens are opaque; only their SHA-256 is stored, in the cache, for `SESSION_LIFETIME` seconds. After a change of rights,
+  `sessions.rotate(session)` gives a new token.
+- For a browser, `SESSION_COOKIE=true`: answer the header `Set-Cookie` of `sessions.cookie(&session)`, as
+  `Ok(([(header::SET_COOKIE, cookie)], Resource(...)))`, and give `session.csrf_token()` in the body; the browser sends it
+  in `X-CSRF-Token` on every `POST`, `PUT`, `PATCH` and `DELETE`. On sign-out, answer `sessions.expired_cookie()`.
+- Rate limit: `.layer(Throttle::new(60, Duration::from_mins(1)))` in `src/routes.rs` answers `429`. A stricter one goes on
+  the router of the sign-in, after its routes: `.layer(Throttle::new(5, Duration::from_mins(1)))`. Each process counts its
+  own requests. Behind a load balancer, `TRUSTED_PROXIES=10.0.0.0/8` in `.env` counts each client by its address from
+  `X-Forwarded-For`.
+- Browsers of other origins: `.layer(orbel::cors([HeaderValue::from_static("https://app.example.com")]))`.

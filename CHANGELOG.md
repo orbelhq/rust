@@ -13,6 +13,9 @@ All notable changes to this project are documented in this file. The format foll
   settings of `.env`.
 - The `orbel` command of the project, `cargo run --bin orbel -- routes`: its routes, its migrations, its cache, and 20
   users with `db seed`.
+- `.mcp.json` (`orbel mcp`) and the skills of `.ai/skills`, copied for the coding agents by `orbel ai install`:
+  `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`, `orbel-testing`, `orbel-sessions`, `orbel-mcp`,
+  `orbel-versioning`.
 - `GET /docs` in debug, a page that shows the routes and tries them, and answers in gzip.
 - One file of routes for each domain, `src/routes/users.rs`, that a version, `src/routes/v1.rs`, merges, and
   `docker compose up`.

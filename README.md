@@ -27,7 +27,8 @@ In debug, <http://localhost:8000/docs> shows every route and tries it.
 
 `cargo run --bin orbel -- --help` lists the commands of the project: `db seed` creates 20 users, `routes` lists the
 routes, `migrate status` tells which migrations are applied, and `make resource Product name:string price:float` writes a
-new domain with its routes and its test.
+new domain with its routes and its test. `ai install` copies the skills of `.ai/skills` for your coding agent, and
+`.mcp.json` gives it the routes of the API.
 
 The example domain, `src/users`, keeps its users in a JSON file, `storage/data/users.json`: enough to prototype. To
 move them to a database, set `STORAGE_DRIVER=database` and `DATABASE_URL` in `.env`: the code stays the same. The API
@@ -51,6 +52,7 @@ With Docker instead of Rust, `docker compose up` serves the API on the same addr
 | `src/users/application.rs` | The model of the users, their inputs and their use cases, without HTTP |
 | `src/users/interface.rs` | The handlers of their routes and their public JSON |
 | `src/users/seed.rs` | Their rows for development |
+| `.ai/skills/` | How to do each task, for the coding agents |
 | `tests/` | The API as a client calls it |
 
 ## Verifying
