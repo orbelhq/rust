@@ -19,7 +19,8 @@ All notable changes to this project are documented in this file. The format foll
   `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`, `orbel-testing`, `orbel-sessions`, `orbel-mcp`,
   `orbel-versioning`.
 - `GET /docs` in debug, a page that shows the routes and tries them, and answers in gzip.
-- One file of routes for each version, `src/routes/v1.rs`, with a function for each domain, and `docker compose up`.
+- One file of routes for each version, `src/routes/v1.rs`, with a function for each domain, and `docker compose up`,
+  whose image is built with the Rust of `rust-toolchain.toml` and holds no upload and no SQLite file.
 - The OpenAPI document of the API, on `/openapi.json` in debug, named by `APP_NAME` and `APP_VERSION`, with the
   `.summary()` of each route.
 - An Orbel core on Axum and tower: a handler takes the service with `State`, and a middleware is a layer.

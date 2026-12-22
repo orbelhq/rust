@@ -34,6 +34,10 @@ cargo run --bin orbel -- migrate status                   # applied or pending
 The API also applies them when it starts. A table has an integer `id` that the database numbers: the first migration
 says how on each database. A migration already released is never edited: add one.
 
+A project has one database, and its migrations are written in the SQL of that one. Choose it before the first release: the
+binary holds the migrations, so another database takes new files and a new build. The tests that
+use a database run the same migrations: give them the address of a server of that database too.
+
 ## Queries
 
 For a query that `select()` cannot write, `Storage::Database(database)` holds the pool of sqlx, one variant for each

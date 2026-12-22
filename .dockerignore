@@ -1,8 +1,11 @@
 .git
 .env
 /target
+# The image has the compiler of this file already, and its lint tools are of no use there
+rust-toolchain.toml
 storage/data/*
 !storage/data/.gitignore
 storage/cache/*
 !storage/cache/.gitignore
-storage/database.sqlite*
+storage/uploads
+**/*.sqlite*
