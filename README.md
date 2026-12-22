@@ -35,7 +35,8 @@ move them to a database, set `STORAGE_DRIVER=database` and `DATABASE_URL` in `.e
 applies the new files of `database/migrations` at each start. They are written for SQLite; the first one says what
 changes on PostgreSQL and MySQL. The users of the JSON file are not copied.
 
-The routes of the users are open to anyone: protect them or remove them before you put the API online.
+The routes of the users are open to anyone: protect them or remove them before you put the API online. `GET /health`
+answers while the API runs, and `GET /ready` answers `503` while its database is down, for a load balancer.
 
 With Docker instead of Rust, `docker compose up` serves the API on the same address.
 
@@ -59,9 +60,9 @@ in `.env` adds one line for each request and the SQL queries.
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
 | `src/routes.rs` | The versions of the API, its middlewares, its storage and its seed |
-| `src/routes/v1.rs` | The routes of version 1, a function for each domain |
+| `src/routes/v1.rs` | The list of the domains of version 1 |
 | `database/migrations/` | The tables of the database |
-| `src/users.rs` | The façade of the users: what the routes and the other domains use |
+| `src/users.rs` | The façade of the users: their routes, and what the other domains use |
 | `src/users/interface.rs` | The handlers of their routes and their public JSON |
 | `src/users/application.rs` | Their inputs and their use cases, without HTTP |
 | `src/users/application/seed.rs` | Their rows for development |

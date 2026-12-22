@@ -16,7 +16,8 @@ pub(crate) async fn sign_in(
     Json(input): Json<Credentials>,
 ) -> Result<Resource<SessionResponse>> {
     let account = auth.accounts.check(input).await?;
-    let session = auth.sessions.start(SignedIn { id: account.id, name: account.name }).await?;
+    let signed_in = SignedIn { id: account.id, name: account.name };
+    let session = auth.sessions.start(&account.id.to_string(), signed_in).await?;
 
     Ok(Resource(SessionResponse { token: session.token().to_owned() }))
 }
@@ -36,11 +37,15 @@ pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<SignedIn
   never the account nor its hash.
 - `.require_session()` after a route answers `401` without `Authorization: Bearer <token>`; its handler takes
   `session: Session<SignedIn>` and reads `session.values`.
-- Tokens are opaque; only a hash of each is stored, in the cache, for `SESSION_LIFETIME` seconds. After a change of rights,
-  `sessions.rotate(session)` gives a new token.
-- The cache serves one server. For several behind a load balancer, set `config.session_store` in `src/routes.rs`, before
-  `Sessions::new` and `App::new` read the settings, to a store that they share: `tower-sessions-redis-store` for Redis,
-  `tower-sessions-sqlx-store` for the pool of `Storage::Database`, as `Some(Arc::new(store))`.
+- Tokens are opaque; only a hash of each is stored, in `SESSION_PATH`, for `SESSION_LIFETIME` seconds. After a change of
+  rights, `sessions.rotate(session).await?` gives a new token. Of the requests that rotate a token at once, one gets the
+  new session and the others a `401`.
+- `start` takes the name of the account, here its id. When a password changes or an account closes,
+  `sessions.end_all(&id.to_string()).await?` ends its sessions on every device.
+- The files serve one server. For several behind a load balancer, set `config.session_store` in `src/routes.rs`, before
+  `Sessions::new` and `App::new` read the settings, to a store that they share, as `Some(Arc::new(store))`:
+  `DatabaseSessions::new(database)` for the database of `Storage::Database`, whose documentation has the migration and
+  the task that deletes the expired rows, or `tower-sessions-redis-store` for Redis.
 - For a browser, `SESSION_COOKIE=true`: answer the header `Set-Cookie` of `sessions.cookie(&session)`, as
   `Ok(([(header::SET_COOKIE, cookie)], Resource(...)))`, and give `session.csrf_token()` in the body; the browser sends it
   in `X-CSRF-Token` on every `POST`, `PUT`, `PATCH` and `DELETE`. On sign-out, answer `sessions.expired_cookie()`.

@@ -17,6 +17,8 @@ pub async fn api(config: Config) -> Result<Api, Box<dyn Error>> {
     let storage = open(&config).await?;
 
     Ok(App::new(config)
+        // GET /ready tells a load balancer whether the storage answers.
+        .ready(&storage)
         // Each client, by its IP address, makes 60 requests a minute at most: 429 with Retry-After beyond.
         .layer(Throttle::new(60, Duration::from_mins(1)))
         .version(1, v1::routes(&storage))

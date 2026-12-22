@@ -4,6 +4,7 @@ use super::domain::User;
 
 impl Model for User {
     const TABLE: &'static str = "users";
+    const UNIQUE: &'static [&'static str] = &["email"];
 
     fn id_mut(&mut self) -> &mut i64 {
         &mut self.id

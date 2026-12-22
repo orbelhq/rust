@@ -9,9 +9,9 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
    `#[derive(Debug, Deserialize, JsonSchema)]` and its rules in `#[schemars(...)]`.
 2. The rule in the service: `pub(crate) async fn publish(&self, id: i64, input: PublishProduct) -> Result<Product,
    ProductError>`. A new failure is a variant of `ProductError`.
-3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last, re-exported by
-   the façade `src/<domain>.rs`. `From<ProductError> for Problem` gives the status of the new failure.
-4. One route in the function of the domain, in `src/routes/v1.rs`: `.post("/products/{id}/publish", products::publish)`, then
+3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last.
+   `From<ProductError> for Problem` gives the status of the new failure.
+4. One route in `routes` of the façade, `src/<domain>.rs`: `.post("/products/{id}/publish", interface::publish)`, then
    `.summary("Publish a product")`. The types of the handler give the input and the output to the OpenAPI document.
 5. A test in `tests/<domain>.rs`, then `cargo xtask check`.
 
@@ -34,5 +34,6 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 | `Err(Problem::new(StatusCode::CONFLICT, "Already published."))` | An RFC 9457 problem |
 
 The result is `orbel::Result`, whose error is a `Problem`: `?` turns the error of the domain into it. A `GET` answers an
-`ETag`, and `304` to a matching `If-None-Match`; before a change, `precondition.check(&current)?`, with
-`precondition: Precondition`, answers `412` when `If-Match` names another version.
+`ETag`, and `304` to a matching `If-None-Match`. A change takes `precondition: Precondition` and gives
+`unchanged(precondition)` to the use case, which checks it in the write with `update_if` or `delete_if`: `412` when
+`If-Match` names another version than the stored one.

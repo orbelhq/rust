@@ -176,6 +176,26 @@ async fn keeps_the_users_in_a_database_by_a_setting() -> Test {
 }
 
 #[tokio::test]
+async fn gives_an_email_to_one_user_only_in_a_database() -> Test {
+    let folder = tempfile::tempdir()?;
+    let client = Client::new(app::api(in_database(&sqlite(&folder))).await?);
+    add(&client, "ada@example.com", "Ada").await?;
+    let taken = add(&client, "ada@example.com", "Other").await?;
+    let errors = json!({ "email": ["The email field is already taken."] });
+
+    assert_eq!((taken.status(), taken.at("/errors")?), (StatusCode::UNPROCESSABLE_ENTITY, errors));
+    Ok(())
+}
+
+#[tokio::test]
+async fn tells_that_it_is_ready() -> Test {
+    let (_folder, client) = with_ada().await?;
+
+    assert_eq!(client.get("/ready").await?.status(), StatusCode::OK);
+    Ok(())
+}
+
+#[tokio::test]
 async fn needs_a_database_that_it_can_open() -> Test {
     assert!(app::api(in_database("sqlite:missing/folder/database.sqlite")).await.is_err());
     Ok(())

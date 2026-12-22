@@ -1461,9 +1461,9 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "orbel"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a80e79fd39564d7bff7b3808dfe838747ac2b2fbfb4fab2e154dbfc5a3de140e"
+checksum = "77ad4460c154304995c61a22dca7abae5c503969efd8064d5b9538ac931f6623"
 dependencies = [
  "async-trait",
  "axum",
@@ -1485,12 +1485,12 @@ dependencies = [
  "sea-query",
  "sea-query-sqlx",
  "serde",
- "serde_bytes",
  "serde_json",
  "serde_path_to_error",
  "sha2",
  "sqlx",
  "tempfile",
+ "thiserror",
  "time",
  "tokio",
  "tower",
@@ -1501,9 +1501,9 @@ dependencies = [
 
 [[package]]
 name = "orbel-check"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41ecc33c7d23c9376bcdf8c2b157552ca6fad2f18479a695fb89aa5e0bd112b5"
+checksum = "ff5af1d7ce8309bbfabbe20819eac3ddcedd2ddd8f3eed950aeb93fe92191461"
 dependencies = [
  "proc-macro2",
  "syn 3.0.10",
@@ -1512,9 +1512,9 @@ dependencies = [
 
 [[package]]
 name = "orbel-console"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42781a4b960e42cc445c843017e019668bfd8dc933cb5caaeea6995d9a2a4ac3"
+checksum = "5725bd8010d3e7cec0f5b154efb9daf8d7e1d2f338cb881f78059d08a89fae7f"
 dependencies = [
  "clap",
  "futures-util",
@@ -1955,16 +1955,6 @@ checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
-]
-
-[[package]]
-name = "serde_bytes"
-version = "0.11.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
-dependencies = [
- "serde",
- "serde_core",
 ]
 
 [[package]]
