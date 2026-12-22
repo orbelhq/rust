@@ -11,6 +11,9 @@ All notable changes to this project are documented in this file. The format foll
 - The API itself: `cargo run` serves the example domain `users` under `/v1`, with its two layers, validation, pages,
   preconditions, users kept in JSON files or, by `STORAGE_DRIVER`, in a database with its migrations, a limit of 60 requests a minute for each client, and the
   settings of `.env`.
+- The `orbel` command of the project, `cargo run --bin orbel -- routes`: its routes, its migrations, its cache, and 20
+  users with `db seed`.
+- `GET /docs` in debug, a page that shows the routes and tries them, and answers in gzip.
 - One file of routes for each version, `src/routes/v1.rs`, and `docker compose up`.
 - The OpenAPI document of the API, on `/openapi.json` in debug, named by `APP_NAME` and `APP_VERSION`, with the
   `.summary()` of each route.

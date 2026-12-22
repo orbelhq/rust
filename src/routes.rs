@@ -4,6 +4,9 @@ use std::error::Error;
 use std::time::Duration;
 
 use orbel::{Api, App, Config, Storage, StorageError, Throttle};
+use sqlx::migrate::Migrator;
+
+use crate::users::{self, Users};
 
 /// The API of the configuration, with every version of its routes: a file for each, `v1.rs`, `v2.rs`...
 ///
@@ -20,12 +23,29 @@ pub async fn api(config: Config) -> Result<Api, Box<dyn Error>> {
         .build()?)
 }
 
-/// Opens the tables. A database first applies its new migrations, which the binary holds.
+/// The migrations of the database, which the binary holds.
+#[must_use]
+pub fn migrations() -> Migrator {
+    sqlx::migrate!("database/migrations")
+}
+
+/// Fills the tables for development: `cargo run --bin orbel -- db seed`. Each domain adds its own rows.
+///
+/// # Errors
+///
+/// When the tables cannot be opened, or already hold these rows.
+pub async fn seed(config: Config) -> Result<(), Box<dyn Error>> {
+    let storage = open(&config).await?;
+
+    Ok(users::seed(&Users::new(&storage)).await?)
+}
+
+/// Opens the tables. A database first applies its new migrations.
 async fn open(config: &Config) -> Result<Storage, StorageError> {
     let storage = Storage::open(config).await?;
 
     if let Storage::Database(database) = &storage {
-        database.migrate(&sqlx::migrate!("database/migrations")).await?;
+        database.migrate(&migrations()).await?;
     }
 
     Ok(storage)

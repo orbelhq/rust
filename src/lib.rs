@@ -7,4 +7,4 @@
 mod routes;
 mod users;
 
-pub use routes::api;
+pub use routes::{api, migrations, seed};

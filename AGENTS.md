@@ -15,6 +15,9 @@ example to follow: replace it once yours exists.
 | The strict rules alone | `cargo xtask strict` |
 | Install the git hooks (pre-commit: `fast`; pre-push: `check`) | `cargo xtask hooks` |
 | Run the API on http://127.0.0.1:8000, with the settings of `.env` | `cargo run` |
+| List the routes, print the OpenAPI document (`--json` for machines) | `cargo run --bin orbel -- routes`, `cargo run --bin orbel -- openapi` |
+| Create a migration, apply them, tell which are applied | `cargo run --bin orbel -- make migration create_orders`, `migrate`, `migrate status` |
+| Fill the tables for development, empty the cache | `cargo run --bin orbel -- db seed`, `cache clear` |
 
 `cargo xtask check` runs `orbel-check` from the Orbel core, at the revision pinned in `Cargo.toml`: in order and
 stopping at the first failure, `cargo fmt --check`, the strict rules, `cargo clippy --all-targets --all-features --
@@ -44,7 +47,7 @@ cause, never as passed.
 - The limits hold for tests too. Tests return `Result` and use `?`; they never `unwrap`.
 - `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `.cargo/config.toml` and the `[workspace.lints]` table are
   pinned: they must equal the copies of `orbel-check`, and every package sets `[lints] workspace = true` only.
-  `orbel` and `orbel-check` share one revision in `Cargo.toml`. Changing it may change the rules: only the owner of the
+  `orbel`, `orbel-check` and `orbel-console` share one revision in `Cargo.toml`. Changing it may change the rules: only the owner of the
   project decides it.
 
 ## Never
@@ -73,6 +76,7 @@ Each domain is a module of `src/` with two layers; other code reaches it through
 | Façade | `src/users.rs` | `mod application; mod interface;` and the `pub use` of what other domains and the routes use |
 | Interface | `src/users/interface.rs` | HTTP: handlers, requests, responses (the public JSON), HTTP tests |
 | Application | `src/users/application.rs` | Models, use cases, the service that other domains receive |
+| Seed | `src/users/seed.rs` | Its rows for `orbel db seed`, created by the service; `seed` in `src/routes.rs` calls it |
 
 The versions are in `src/routes.rs`. The routes of each are in a file of its own, `src/routes/v1.rs`, one line for
 each route, with the handlers that the façade gives.
