@@ -60,16 +60,16 @@ in `.env` adds one line for each request and the SQL queries.
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
 | `src/routes.rs` | The versions of the API, its middlewares, its storage and its seed |
-| `src/routes/v1.rs` | The list of the domains of version 1 |
+| `src/routes/v1.rs` | Every route of version 1, a function for each domain |
 | `database/migrations/` | The tables of the database |
-| `src/users.rs` | The façade of the users: their routes, and what the other domains use |
+| `src/users.rs` | The façade of the users: what the routes and the other domains use |
 | `src/users/interface.rs` | The handlers of their routes and their public JSON |
 | `src/users/application.rs` | Their inputs and their use cases, without HTTP |
 | `src/users/application/seed.rs` | Their rows for development |
 | `src/users/domain.rs` | Their model |
 | `src/users/infrastructure.rs` | The access to their table |
 | `.ai/skills/` | How to do each task, for the coding agents |
-| `tests/` | The API as a client calls it |
+| `tests/feature/` | The API as a client calls it, a file for each domain |
 
 ## Verifying
 

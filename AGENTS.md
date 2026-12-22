@@ -89,17 +89,24 @@ only.
 
 | Layer | File | Holds |
 | --- | --- | --- |
-| Façade | `src/users.rs` | Its routes, `routes`; `service`, which joins the layers; the `pub use` of what the other domains use |
+| Façade | `src/users.rs` | `service`, which joins the layers; the `pub use` of its handlers, for its routes, and of what the other domains use |
 | Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON) |
 | Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive; `application/seed.rs`, its rows for `orbel db seed`, which `seed` in `src/routes.rs` calls |
 | Domain | `src/users/domain.rs` | The model |
 | Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
-The versions are in `src/routes.rs`. Each has one file, `src/routes/v1.rs`: the list of its domains, `DOMAINS`, one line
-for each.
+The versions are in `src/routes.rs`. Each has one file, `src/routes/v1.rs`, with every route of the version: a function for
+each domain, such as `users_routes`, listed in `DOMAINS`. Near 300 lines, about ten domains, the function of one moves
+to a file next to it, `src/routes/orders.rs`, and stays in the list.
+
+Every test is in `tests/`: `tests/feature/` calls the API as a client does, in one program (`main.rs`) with a file for each
+domain, `users.rs`, one for the API itself, `api.rs`, one for the database, `database.rs`, and what they share,
+`support.rs`.
 
 To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
 `int`, `float`, `bool`, `array`): it writes them and a test, and adds the domain to the last version.
+`orbel-console` 0.1.0-alpha.2 still puts its routes in the façade and its test in `tests/`: until the next release, move them
+as those of the users.
 
 To add an endpoint:
 
@@ -112,8 +119,8 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `routes` in `src/users.rs`, with `.summary("List the users")` after it, for the OpenAPI
-   document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
+4. Its route is one line of `users_routes` in `src/routes/v1.rs`, with `.summary("List the users")` after it, for the OpenAPI
+   document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/feature/users.rs` calls it with `orbel::testing::Client`.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
   names HTTP: `http`, `hyper`, `axum`, `tower`.
