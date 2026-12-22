@@ -78,8 +78,11 @@ Each domain is a module of `src/` with two layers; other code reaches it through
 | Application | `src/users/application.rs` | Models, use cases, the service that other domains receive |
 | Seed | `src/users/seed.rs` | Its rows for `orbel db seed`, created by the service; `seed` in `src/routes.rs` calls it |
 
-The versions are in `src/routes.rs`. The routes of each are in a file of its own, `src/routes/v1.rs`, one line for
-each route, with the handlers that the façade gives.
+The versions are in `src/routes.rs`. Each has a file, `src/routes/v1.rs`, one line for each domain; the routes of a domain
+are in a file of its own, `src/routes/users.rs`, one line for each route, with the handlers that the façade gives.
+
+To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
+`int`, `float`, `bool`, `array`): it writes the two layers, the routes and a test, and adds them to version 1.
 
 To add an endpoint:
 
@@ -92,8 +95,8 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `src/routes/v1.rs`, with `.summary("List the users")` after it, for the OpenAPI document. `.mcp()`
-   also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
+4. Its route is one line of `src/routes/users.rs`, with `.summary("List the users")` after it, for the OpenAPI document.
+   `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
 
 - The interface layer calls the application layer, never the reverse; the application layer knows nothing of
   HTTP.
