@@ -1,4 +1,6 @@
-use orbel::{Choice, Input, Page, Paging};
+use orbel::{Page, Paging};
+use schemars::JsonSchema;
+use serde::Deserialize;
 use sqlx::SqlitePool;
 use sqlx::error::DatabaseError;
 
@@ -11,36 +13,37 @@ pub(crate) struct User {
 }
 
 /// The query of a list: `?name=Ada&sort=-id`.
-#[derive(Debug, Input)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct ListUsers {
     name: Option<String>,
     sort: Option<Sort>,
 }
 
 /// The order of a list: by id unless the client asks for another.
-#[derive(Debug, Clone, Copy, Choice)]
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
 enum Sort {
     Id,
-    #[choice("-id")]
+    #[serde(rename = "-id")]
     NewestFirst,
     Name,
 }
 
 /// What it takes to create a user.
-#[derive(Debug, Input)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct CreateUser {
-    #[input(email, max = 254)]
+    #[schemars(email, length(max = 254))]
     email: String,
-    #[input(max = 80)]
+    #[schemars(length(min = 1, max = 80))]
     name: String,
 }
 
 /// The changes of a user: only the fields sent change.
-#[derive(Debug, Input)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct UpdateUser {
-    #[input(email, max = 254)]
+    #[schemars(email, length(max = 254))]
     email: Option<String>,
-    #[input(max = 80)]
+    #[schemars(length(min = 1, max = 80))]
     name: Option<String>,
 }
 

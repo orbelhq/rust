@@ -14,6 +14,7 @@ All notable changes to this project are documented in this file. The format foll
 - The OpenAPI document of the API, on `/openapi.json` in debug, named by `APP_NAME` and `APP_VERSION`, with the
   `.summary()` of each route.
 - An Orbel core on Axum and tower: a handler takes the service with `State`, and a middleware is a layer.
+- Inputs read by serde, with the rules of `schemars`: `#[derive(Deserialize, JsonSchema)]`.
 - An Orbel core that can offer a route to AI agents on `POST /mcp`, with `.mcp()`: none is offered yet.
 - Crate `app` and `cargo xtask`, which runs `orbel-check` from the Orbel core at a pinned
   revision: rustfmt, strict rules, clippy, rustdoc, tests with 100 % line coverage, doctests and cargo audit; the
