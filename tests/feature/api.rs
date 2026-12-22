@@ -1,11 +1,14 @@
-//! The binary of the API: it serves until it is told to stop.
+//! The API whatever its domains: its binary, its health, its limits and its document.
 
 use std::error::Error;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
 
-type Test = Result<(), Box<dyn Error>>;
+use orbel::{Config, StatusCode};
+use serde_json::Value;
+
+use crate::support::{Test, with_ada};
 
 /// Starts the API on a free port, and reads its address in its first line of log.
 fn start() -> Result<(Child, String), Box<dyn Error>> {
@@ -38,5 +41,31 @@ fn serves_until_a_sigterm() -> Test {
 
     assert!(api.wait()?.success());
     assert!(answer.ends_with(r#"{"data":{"status":"ok"}}"#), "{answer}");
+    Ok(())
+}
+
+#[tokio::test]
+async fn tells_that_it_is_ready() -> Test {
+    let (_folder, client) = with_ada().await?;
+
+    assert_eq!(client.get("/ready").await?.status(), StatusCode::OK);
+    Ok(())
+}
+
+#[tokio::test]
+async fn limits_each_client_to_60_requests_a_minute() -> Test {
+    let (_folder, client) = with_ada().await?;
+    let answer = client.get("/v1/users").await?;
+
+    assert_eq!(answer.header("ratelimit-limit"), Some("60"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn describes_each_route_of_the_users() -> Test {
+    let api = app::api(Config::default()).await?;
+    let paths = api.openapi().get("paths").and_then(Value::as_object).ok_or("no paths")?;
+
+    assert!(["/v1/users", "/v1/users/{id}"].iter().all(|path| paths.contains_key(*path)));
     Ok(())
 }

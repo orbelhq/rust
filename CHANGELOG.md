@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Every route of a version is in one file, `src/routes/v1.rs`, with a function for each domain. The façade of a domain,
+  `src/users.rs`, only exports its handlers.
+- Every test of the API is in `tests/feature/`, a file for each domain.
+
 ## [0.1.0-alpha.2] - 2026-12-22
 
 ### Added

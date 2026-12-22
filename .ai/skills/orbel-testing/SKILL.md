@@ -5,7 +5,7 @@ description: Test an Orbel Rust API with HTTP tests. Use when adding or changing
 
 # Test
 
-The tests of the routes are in `tests/<domain>.rs`. `orbel::testing::Client` calls the API without a server:
+The tests of the routes are in `tests/feature/<domain>.rs`, which `tests/feature/main.rs` declares. `orbel::testing::Client` calls the API without a server:
 
 ```rust
 #[tokio::test]
@@ -31,6 +31,6 @@ async fn creates_a_product() -> Test {
   `client.with_header(header::AUTHORIZATION, format!("Bearer {token}").parse()?)`.
 - Upload:
   `client.post_form("/v1/avatars", MultipartForm::new().text("name", "Ada").file("avatar", "ada.png", png))`.
-- A setup shared by tests is a function that returns the folder and the client, as `with_ada()` in `tests/users.rs`.
+- A setup shared by tests is a function that returns the folder and the client, as `with_ada()` in `tests/feature/support.rs`.
 - Every line runs in a test: an uncovered one is a behaviour to test, or code to remove.
 - A test is never skipped, weakened or mocked to pass: fix the code.
