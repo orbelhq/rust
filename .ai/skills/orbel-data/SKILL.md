@@ -5,7 +5,7 @@ description: Store the data of an Orbel Rust API (JSON files or SQL, migrations,
 
 # Store data
 
-The service of a domain keeps its model in a `Table<Product>`, made with `Table::new(storage)`: `find(id)`,
+The service of a domain keeps its model in a `Table<Product>`, made with `Table::new(storage)` in the infrastructure layer: `find(id)`,
 `create(model)`, `update(id, |product| ...)`, `delete(id)`, and `select()` to read a page or the first row:
 
 ```rust
@@ -13,7 +13,7 @@ self.0.select().filter("name", query.name).sort_by(query.sort.map(Into::into)).p
 ```
 
 A filter of `None` keeps every row. `find`, `update` and `first` answer `None` when there is no such row, `delete`
-answers `false`. The impl of `Model` names the table and gives the values of its columns.
+answers `false`. The impl of `Model`, in the same layer, names the table and gives the values of its columns.
 
 | `.env` | Where rows live |
 | --- | --- |
@@ -48,6 +48,6 @@ Paginate every list, and never query inside a loop over rows: read them with one
 
 ## Seeds
 
-A domain has `pub(crate) async fn seed(products: &Products)` in `src/products/seed.rs`, which creates its rows through the
-service, with the crate `fake` and a fixed seed, as `src/users/seed.rs` does. `seed` in `src/routes.rs` calls it, and
+A domain has `pub(crate) async fn seed(products: &Products)` in `src/products/application/seed.rs`, which creates its rows through the
+service, with the crate `fake` and a fixed seed, as `src/users/application/seed.rs` does. `seed` in `src/routes.rs` calls it, and
 `cargo run --bin orbel -- db seed` runs it.

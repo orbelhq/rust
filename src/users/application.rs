@@ -1,31 +1,16 @@
+mod seed;
+
 use std::error::Error;
 use std::fmt;
 use std::mem::take;
 
-use orbel::{Model, Page, Paging, Storage, StorageError, Table, Values};
+use orbel::{Page, Paging, StorageError, Table};
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use strum::IntoStaticStr;
 
-/// A user as it is stored. The API shows it as a `UserResponse`, its public contract.
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
-pub(crate) struct User {
-    pub(crate) id: i64,
-    pub(crate) email: String,
-    pub(crate) name: String,
-}
-
-impl Model for User {
-    const TABLE: &'static str = "users";
-
-    fn id_mut(&mut self) -> &mut i64 {
-        &mut self.id
-    }
-
-    fn values(&self) -> Values {
-        vec![("email", self.email.clone().into()), ("name", self.name.clone().into())]
-    }
-}
+pub(crate) use self::seed::seed;
+use super::domain::User;
 
 /// The query of a list: `?name=Ada&sort=-id`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -80,8 +65,8 @@ pub(crate) enum UserError {
 pub(crate) struct Users(Table<User>);
 
 impl Users {
-    pub(crate) fn new(storage: &Storage) -> Self {
-        Self(Table::new(storage))
+    pub(super) const fn new(table: Table<User>) -> Self {
+        Self(table)
     }
 
     /// A page of the users of that name, if any, in the order of the query.
@@ -132,7 +117,7 @@ impl UpdateUser {
 }
 
 impl CreateUser {
-    pub(super) const fn new(email: String, name: String) -> Self {
+    const fn new(email: String, name: String) -> Self {
         Self { email, name }
     }
 }

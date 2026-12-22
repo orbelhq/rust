@@ -1,4 +1,3 @@
-mod users;
 mod v1;
 
 use std::error::Error;
@@ -7,7 +6,7 @@ use std::time::Duration;
 use orbel::{Api, App, Config, Storage, StorageError, Throttle};
 use sqlx::migrate::Migrator;
 
-use crate::users::Users;
+use crate::users;
 
 /// The API of the configuration, with every version of its routes: a file for each, `v1.rs`, `v2.rs`...
 ///
@@ -38,7 +37,7 @@ pub fn migrations() -> Migrator {
 pub async fn seed(config: Config) -> Result<(), Box<dyn Error>> {
     let storage = open(&config).await?;
 
-    Ok(crate::users::seed(&Users::new(&storage)).await?)
+    Ok(users::seed(&users::service(&storage)).await?)
 }
 
 /// Opens the tables. A database first applies its new migrations.

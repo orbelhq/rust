@@ -84,20 +84,24 @@ says where each one keeps each concept.
 
 ## Where code goes
 
-Each domain is a module of `src/` with two layers; other code reaches it through its façade only.
+Each domain is a module of `src/`: a façade and four layers, always there. Other code reaches it through its façade
+only.
 
 | Layer | File | Holds |
 | --- | --- | --- |
-| Façade | `src/users.rs` | `mod application; mod interface;` and the `pub use` of what other domains and the routes use |
-| Interface | `src/users/interface.rs` | HTTP: handlers, requests, responses (the public JSON), HTTP tests |
-| Application | `src/users/application.rs` | Models, use cases, the service that other domains receive |
-| Seed | `src/users/seed.rs` | Its rows for `orbel db seed`, created by the service; `seed` in `src/routes.rs` calls it |
+| Façade | `src/users.rs` | The `pub use` of what the routes and the other domains use, and `service`, which joins the layers |
+| Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON) |
+| Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive; `application/seed.rs`, its rows for `orbel db seed`, which `seed` in `src/routes.rs` calls |
+| Domain | `src/users/domain.rs` | The model |
+| Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
-The versions are in `src/routes.rs`. Each has a file, `src/routes/v1.rs`, one line for each domain; the routes of a domain
-are in a file of its own, `src/routes/users.rs`, one line for each route, with the handlers that the façade gives.
+The versions are in `src/routes.rs`. Each has one file, `src/routes/v1.rs`, with all its routes: a function for each
+domain, `users`, one line for each route, with the handlers that the façade gives.
 
 To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
-`int`, `float`, `bool`, `array`): it writes the two layers, the routes and a test, and adds them to version 1.
+`int`, `float`, `bool`, `array`): it writes them, a test, and
+the routes in version 1. The core `0.1.0-alpha.1` still writes the two former layers and a file of routes: until the next
+release, follow `users` by hand.
 
 To add an endpoint:
 
@@ -110,11 +114,12 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `src/routes/users.rs`, with `.summary("List the users")` after it, for the OpenAPI document.
+4. Its route is one line of `users` in `src/routes/v1.rs`, with `.summary("List the users")` after it, for the OpenAPI document.
    `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
 
-- The interface layer calls the application layer, never the reverse; the application layer knows nothing of
-  HTTP.
+- `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
+  knows of HTTP. The strict rules of the core `0.1.0-alpha.1` hold `application` only; review holds the others.
+- No second model, repository trait or event without a need: the layers separate the code, they do not multiply it.
 - Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
   rustc refuses any path into a private layer of another domain.
 - Files use `name.rs` next to `name/`, never `mod.rs`.
