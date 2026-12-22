@@ -78,9 +78,10 @@ The versions are in `src/routes.rs`, one line for each domain: `.nest("/users", 
 
 To add an endpoint:
 
-1. Its input is a struct of `application.rs` with `#[derive(Input)]`: `T` must be sent, `Option<T>` may be missing,
-   `Patch<T>` may also be `null`. Rules: `#[input(email, url, min = 3, max = 80, name = "type")]`. A list of choices is
-   an enum with `#[derive(Choice)]`.
+1. Its input is a struct of `application.rs` with `#[derive(Deserialize, JsonSchema)]`: `T` must be sent, `Option<T>` may
+   be missing, `Patch<T>` with `#[serde(default)]` tells a missing field from `null`. Its rules are those of `schemars`:
+   `#[schemars(email, url, length(min = 3, max = 80), range(min = 1))]`. A list of choices is an enum with the same
+   derives. A rule that these cannot write is a type that checks itself, with `#[serde(try_from = "...")]`.
 2. Its use case is a method of the service, `Users`, which returns the error of the domain, `UserError`.
 3. Its handler in `interface.rs` is an async function whose arguments are up to four extractors: `State` for the service,
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`

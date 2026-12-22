@@ -119,7 +119,7 @@ async fn reports_every_wrong_field() -> Test {
     let refused = add(&with_ada().await?, "not-an-email", "").await?;
     let errors = json!({
         "email": ["The email field must be a valid email address."],
-        "name": ["The name field must be a non-empty string."]
+        "name": ["The name field must be at least 1 characters."]
     });
 
     assert_eq!((refused.status(), refused.at("/errors")?), (StatusCode::UNPROCESSABLE_ENTITY, errors));
