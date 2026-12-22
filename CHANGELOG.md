@@ -6,10 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `.ai/skills/orbel-response` and `.ai/skills/orbel-middleware`: what an endpoint returns, and what runs around the requests.
+- The section of a version in this file becomes the notes of its GitHub release.
+
 ### Changed
 
-- Every route of a version is in one file, `src/routes/v1.rs`, with a function for each domain. The façade of a domain,
-  `src/users.rs`, only exports its handlers.
+- The routes of a domain are in a file of their own, `src/routes/v1/users.rs`, which `src/routes/v1.rs` lists. The façade
+  of a domain, `src/users.rs`, only exports its handlers.
 - Every test of the API is in `tests/feature/`, a file for each domain.
 
 ## [0.1.0-alpha.2] - 2026-12-22

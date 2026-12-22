@@ -95,9 +95,8 @@ only.
 | Domain | `src/users/domain.rs` | The model |
 | Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
-The versions are in `src/routes.rs`. Each has one file, `src/routes/v1.rs`, with every route of the version: a function for
-each domain, such as `users_routes`, listed in `DOMAINS`. Near 300 lines, about ten domains, the function of one moves
-to a file next to it, `src/routes/orders.rs`, and stays in the list.
+The versions are in `src/routes.rs`. Each has a file, `src/routes/v1.rs`, which lists its domains in `DOMAINS`, and a
+folder with a file for each domain, `src/routes/v1/users.rs`, whose function `routes` holds one line for each route.
 
 Every test is in `tests/`: `tests/feature/` calls the API as a client does, in one program (`main.rs`) with a file for each
 domain, `users.rs`, one for the API itself, `api.rs`, one for the database, `database.rs`, and what they share,
@@ -119,7 +118,7 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `users_routes` in `src/routes/v1.rs`, with `.summary("List the users")` after it, for the OpenAPI
+4. Its route is one line of `src/routes/v1/users.rs`, with `.summary("List the users")` after it, for the OpenAPI
    document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/feature/users.rs` calls it with `orbel::testing::Client`.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
@@ -158,7 +157,7 @@ To add an endpoint:
 
 Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.agents/skills/` by
 `cargo run --bin orbel -- ai install`): `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`,
-`orbel-testing`, `orbel-sessions`, `orbel-mcp`, `orbel-versioning`.
+`orbel-testing`, `orbel-response`, `orbel-middleware`, `orbel-sessions`, `orbel-mcp`, `orbel-versioning`.
 
 ## Security
 

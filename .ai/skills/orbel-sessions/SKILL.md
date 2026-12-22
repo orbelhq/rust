@@ -49,8 +49,4 @@ pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<SignedIn
 - For a browser, `SESSION_COOKIE=true`: answer the header `Set-Cookie` of `sessions.cookie(&session)`, as
   `Ok(([(header::SET_COOKIE, cookie)], Resource(...)))`, and give `session.csrf_token()` in the body; the browser sends it
   in `X-CSRF-Token` on every `POST`, `PUT`, `PATCH` and `DELETE`. On sign-out, answer `sessions.expired_cookie()`.
-- Rate limit: `.layer(Throttle::new(60, Duration::from_mins(1)))` in `src/routes.rs` answers `429`. A stricter one goes on
-  the router of the sign-in, after its routes: `.layer(Throttle::new(5, Duration::from_mins(1)))`. Each process counts its
-  own requests. Behind a load balancer, `TRUSTED_PROXIES=10.0.0.0/8` in `.env` counts each client by its address from
-  `X-Forwarded-For`.
-- Browsers of other origins: `.layer(orbel::cors([HeaderValue::from_static("https://app.example.com")]))`.
+- Rate limit of the sign-in, and browsers of other origins: skill `orbel-middleware`.
