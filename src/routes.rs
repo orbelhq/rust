@@ -1,29 +1,32 @@
+mod v1;
+
 use std::error::Error;
 use std::time::Duration;
 
-use orbel::{Api, App, Config, Router, Secret, Throttle};
-use sqlx::SqlitePool;
+use orbel::{Api, App, Config, Storage, StorageError, Throttle};
 
-use crate::database;
-use crate::users::{self, Users};
-
-/// The API of the configuration, with every version of its routes.
+/// The API of the configuration, with every version of its routes: a file for each, `v1.rs`, `v2.rs`...
 ///
 /// # Errors
 ///
-/// When `DATABASE_URL` is missing, its database cannot be opened, or a route can never answer as it is written.
+/// When the database of `STORAGE_DRIVER=database` cannot be opened, or a route can never answer as it is written.
 pub async fn api(config: Config) -> Result<Api, Box<dyn Error>> {
-    let url = config.database_url.as_ref().map(Secret::expose).ok_or("DATABASE_URL is missing")?;
-    let pool = database::open(url).await?;
+    let storage = open(&config).await?;
 
     Ok(App::new(config)
         // Each client, by its IP address, makes 60 requests a minute at most: 429 with Retry-After beyond.
         .layer(Throttle::new(60, Duration::from_mins(1)))
-        .version(1, first_version(pool))
+        .version(1, v1::routes(&storage))
         .build()?)
 }
 
-/// Version 1, served under `/v1`: one line for each domain.
-fn first_version(pool: SqlitePool) -> Router {
-    Router::new().nest("/users", users::routes(Users::new(pool)))
+/// Opens the tables. A database first applies its new migrations, which the binary holds.
+async fn open(config: &Config) -> Result<Storage, StorageError> {
+    let storage = Storage::open(config).await?;
+
+    if let Storage::Database(database) = &storage {
+        database.migrate(&sqlx::migrate!("database/migrations")).await?;
+    }
+
+    Ok(storage)
 }
