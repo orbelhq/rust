@@ -1,3 +1,5 @@
+use std::error::Error;
+use std::fmt;
 use std::mem::take;
 
 use orbel::{Model, Page, Paging, Storage, StorageError, Table, Values};
@@ -129,8 +131,43 @@ impl UpdateUser {
     }
 }
 
+impl CreateUser {
+    pub(super) const fn new(email: String, name: String) -> Self {
+        Self { email, name }
+    }
+}
+
+impl fmt::Display for UserError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Missing(id) => write!(formatter, "user {id} does not exist"),
+            Self::EmailTaken => formatter.write_str("a user already has this email"),
+            Self::Storage(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl Error for UserError {}
+
 impl From<StorageError> for UserError {
     fn from(error: StorageError) -> Self {
         Self::Storage(error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orbel::StorageError;
+
+    use super::UserError;
+
+    #[test]
+    fn says_why_a_use_case_fails() {
+        let storage = StorageError::UnknownColumn { table: "users", column: "age" };
+        let reason = storage.to_string();
+
+        assert_eq!(UserError::Missing(7).to_string(), "user 7 does not exist");
+        assert_eq!(UserError::EmailTaken.to_string(), "a user already has this email");
+        assert_eq!(UserError::Storage(storage).to_string(), reason);
     }
 }

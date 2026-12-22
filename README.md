@@ -23,7 +23,10 @@ curl -X POST localhost:8000/v1/users -H 'Content-Type: application/json' \
 curl localhost:8000/v1/users
 ```
 
-In debug, <http://localhost:8000/openapi.json> describes every route.
+In debug, <http://localhost:8000/docs> shows every route and tries it.
+
+`cargo run --bin orbel -- --help` lists the commands of the project: `db seed` creates 20 users, `routes` lists the
+routes, `migrate status` tells which migrations are applied.
 
 The example domain, `src/users`, keeps its users in a JSON file, `storage/data/users.json`: enough to prototype. To
 move them to a database, set `STORAGE_DRIVER=database` and `DATABASE_URL` in `.env`: the code stays the same. The API
@@ -39,11 +42,13 @@ With Docker instead of Rust, `docker compose up` serves the API on the same addr
 | Path | Holds |
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
-| `src/routes.rs` | The versions of the API, its middlewares and its storage |
+| `src/bin/orbel.rs` | The commands of the project |
+| `src/routes.rs` | The versions of the API, its middlewares, its storage and its seed |
 | `src/routes/v1.rs` | The routes of version 1, one line for each |
 | `database/migrations/` | The tables of the database |
 | `src/users/application.rs` | The model of the users, their inputs and their use cases, without HTTP |
 | `src/users/interface.rs` | The handlers of their routes and their public JSON |
+| `src/users/seed.rs` | Their rows for development |
 | `tests/` | The API as a client calls it |
 
 ## Verifying
