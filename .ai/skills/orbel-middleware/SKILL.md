@@ -9,8 +9,8 @@ A middleware is a layer of [tower](https://docs.rs/tower).
 
 | Scope | Where |
 | --- | --- |
-| Every route | `.layer(...)` on the `App`, in `src/routes.rs` |
-| Some routes | `.layer(...)` on their `Router`, after them, in `src/routes/` |
+| Every route | `.layer(...)` on the `App`, in `src/routes/api.rs` |
+| Some routes | `.layer(...)` on their `Router`, after them, in `src/<domain>/interface/routes.rs` |
 
 - Rate limit: `Throttle::new(60, Duration::from_mins(1))` answers `429` with `Retry-After`; a stricter one for a sign-in:
   `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests. Behind a load balancer,

@@ -1,5 +1,3 @@
-mod seed;
-
 use std::error::Error;
 use std::fmt;
 use std::mem::take;
@@ -9,7 +7,6 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use strum::IntoStaticStr;
 
-pub(crate) use self::seed::seed;
 use super::domain::User;
 
 /// The query of a list: `?name=Ada&sort=-id`.
@@ -113,7 +110,7 @@ impl UpdateUser {
 }
 
 impl CreateUser {
-    const fn new(email: String, name: String) -> Self {
+    pub(crate) const fn new(email: String, name: String) -> Self {
         Self { email, name }
     }
 }
@@ -134,7 +131,7 @@ impl From<StorageError> for UserError {
     fn from(error: StorageError) -> Self {
         match error {
             // The email is the only value that two users cannot share.
-            StorageError::Conflict(_) => Self::EmailTaken,
+            StorageError::Duplicate(_) => Self::EmailTaken,
             error => Self::Storage(error),
         }
     }

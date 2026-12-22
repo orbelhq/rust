@@ -40,7 +40,7 @@ A rule that these cannot write, such as an end after a start, is a type that che
 `#[serde(try_from = "...")]`. It is read once the other rules hold, so its error comes alone. So does that of an `Image`.
 
 A value that two models cannot share is a constraint, which alone refuses the second of two requests at once: the column in
-`Model::UNIQUE`, for the JSON files, and `UNIQUE` in the migration. The write then fails with `StorageError::Conflict`, a
+`Model::UNIQUE`, for the JSON files, and `UNIQUE` in the migration. The write then fails with `StorageError::Duplicate`, a
 `409`; `From<StorageError> for UserError` makes it `EmailTaken`, a `422` on the field.
 
 The row of another table exists when the service that keeps it finds it. A foreign key also holds it, in a database:
@@ -61,7 +61,7 @@ pub(crate) struct CreateAvatar {
 
 `Form<CreateAvatar>` reads `multipart/form-data`, up to 10 MB; another body answers `415`. An `Image` is a JPEG, PNG, GIF
 or WebP by its content, an `Upload` any file. `uploads.store(input.avatar.0, "avatars")`, with `Uploads` made in
-`src/routes.rs` by `Uploads::new(&config.upload_path)`, keeps it under a random name and returns
+`src/routes/api.rs` by `Uploads::new(&config.upload_path)`, keeps it under a random name and returns
 `uploads/avatars/9f2c1ab3e4d5f607.png`, to save in the model. `uploads.delete(&path)` deletes it, when its model goes or
 takes another file. `uploads.locate(&path)` gives its place on the disk, to send it with `ServeFile` of `tower-http` once
 the handler has checked that the client may read it: with `Content-Disposition: attachment` when it is no image.

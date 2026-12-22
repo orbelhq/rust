@@ -89,14 +89,16 @@ only.
 
 | Layer | File | Holds |
 | --- | --- | --- |
-| Façade | `src/users.rs` | `service`, which joins the layers; the `pub use` of its handlers, for its routes, and of what the other domains use |
-| Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON) |
-| Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive; `application/seed.rs`, its rows for `orbel db seed`, which `seed` in `src/routes.rs` calls |
+| Façade | `src/users.rs` | `service`, which joins the layers; `routes`, for `src/routes/api.rs`; the `pub use` of what the other domains use |
+| Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON); `interface/routes.rs`, the endpoints |
+| Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive |
 | Domain | `src/users/domain.rs` | The model |
 | Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
-The versions are in `src/routes.rs`. Each has a file, `src/routes/v1.rs`, which lists its domains in `DOMAINS`, and a
-folder with a file for each domain, `src/routes/v1/users.rs`, whose function `routes` holds one line for each route.
+`src/routes/api.rs` lists the domains that each version serves, one line each: `V1` is served under `/v1`. A domain
+declares its endpoints in its interface layer, `src/users/interface/routes.rs`, and its façade gives them.
+`src/context.rs` holds what the domains are built from. The rows of a domain for `orbel db seed` are in
+`src/database/seeds/users.rs`, which `seed` in `src/routes/api.rs` calls.
 
 Every test is in `tests/`: `tests/feature/` calls the API as a client does, in one program (`main.rs`) with a file for each
 domain, `users.rs`, one for the API itself, `api.rs`, one for the database, `database.rs`, and what they share,
@@ -104,8 +106,6 @@ domain, `users.rs`, one for the API itself, `api.rs`, one for the database, `dat
 
 To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
 `int`, `float`, `bool`, `array`): it writes them and a test, and adds the domain to the last version.
-`orbel-console` 0.1.0-alpha.2 still puts its routes in the façade and its test in `tests/`: until the next release, move them
-as those of the users.
 
 To add an endpoint:
 
@@ -118,7 +118,7 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `src/routes/v1/users.rs`, with `.summary("List the users")` after it, for the OpenAPI
+4. Its route is one line of `src/users/interface/routes.rs`, with `.summary("List the users")` after it, for the OpenAPI
    document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/feature/users.rs` calls it with `orbel::testing::Client`.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
@@ -149,7 +149,7 @@ To add an endpoint:
 - A change of the tables is a new file of `database/migrations/`, `0002_add_...sql`; a file already released never
   changes, as sqlx refuses to start on it.
 - A value that two models cannot share, such as an email, is a constraint, never a query before the write: `Model::UNIQUE`
-  for JSON files and `UNIQUE` in the migration. The use case turns `StorageError::Conflict` into a clear answer.
+  for JSON files and `UNIQUE` in the migration. The use case turns `StorageError::Duplicate` into a clear answer.
 - A check of the stored model, such as `If-Match`, goes into the write: `update_if` and `delete_if`.
 - Tests keep their tables in a folder of `tempfile`, one for each client.
 

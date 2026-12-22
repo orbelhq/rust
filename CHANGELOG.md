@@ -13,9 +13,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
-- The routes of a domain are in a file of their own, `src/routes/v1/users.rs`, which `src/routes/v1.rs` lists. The façade
-  of a domain, `src/users.rs`, only exports its handlers.
+- `src/routes/api.rs` builds the API and lists the domains that each version serves, one line each: it takes the place of
+  `src/routes.rs` and `src/routes/v1.rs`. The endpoints of the users are in `src/users/interface/routes.rs`, and their
+  façade gives them.
+- A domain is built from the `Context` of `src/context.rs`, which holds the settings and the storage.
+- The rows of a domain for `db seed` are in `src/database/seeds/`, a file for each.
 - Every test of the API is in `tests/feature/`, a file for each domain.
+- Requires `orbel` 0.1.0-alpha.3: a value that another row has is `StorageError::Duplicate`, not `Conflict`.
 
 ## [0.1.0-alpha.2] - 2026-12-22
 

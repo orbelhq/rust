@@ -11,7 +11,7 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
    ProductError>`. A new failure is a variant of `ProductError`.
 3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last.
    `From<ProductError> for Problem` gives the status of the new failure.
-4. One route in `src/routes/v1/products.rs`: `.post("/products/{id}/publish", products::publish)`, then
+4. One route in `src/<domain>/interface/routes.rs`: `.post("/products/{id}/publish", publish)`, then
    `.summary("Publish a product")`. The types of the handler give the input and the output to the OpenAPI document.
 5. A test in `tests/feature/<domain>.rs`, then `cargo xtask check`.
 

@@ -1,3 +1,5 @@
+mod routes;
+
 use orbel::{
     Created, Json, NoContent, Page, Paging, Path, Precondition, Problem, Query, Resource, Result, State, StatusCode,
     Target,
@@ -6,6 +8,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::json;
 
+pub(crate) use self::routes::routes;
 use super::application::{CreateUser, ListUsers, UpdateUser, UserError, Users};
 use super::domain::User;
 
