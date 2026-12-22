@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><strong>Ship APIs at the speed of thought.</strong></p>
+<p align="center"><strong>Production APIs, domain by domain.</strong></p>
 
 <p align="center">
   <a href="https://github.com/orbelhq/rust/actions/workflows/ci.yml"><img src="https://github.com/orbelhq/rust/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -14,9 +14,10 @@
 
 ## About Orbel
 
-This is the starting point of a new API with [Orbel for Rust](https://github.com/orbelhq/rust-framework), a small, open
-source framework for JSON APIs. It comes with an example `users` domain, HTTP tests and a Docker setup, so you can run
-your API and add your own endpoints right away.
+This is the starting point of a new API with [Orbel for Rust](https://github.com/orbelhq/rust-framework), an open source
+framework for JSON APIs. Your code is organised by business domain: the example domain, `users`, shows the shape of one,
+a façade and four layers. HTTP tests and a Docker setup come with it, so you can run your API and add your own domains
+right away.
 
 > **Warning:** Version 0.x is an alpha: its API may still change. It is not ready for production.
 
@@ -76,7 +77,7 @@ serves the API on the same address.
 
 ## From JSON Files to a Database
 
-The example domain, `src/users`, keeps its users in a JSON file, `storage/data/users.json`: enough to prototype. To
+The example domain, `src/users`, keeps its users in a JSON file, `storage/data/users.json`: enough to start. To
 move them to a database, set `STORAGE_DRIVER=database` and `DATABASE_URL` in `.env`: the code stays the same. The API
 applies the new files of `database/migrations` at each start. They are written for SQLite; the first one says what
 changes on PostgreSQL and MySQL. The users of the JSON file are not copied.
