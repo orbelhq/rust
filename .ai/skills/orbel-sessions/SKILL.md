@@ -35,8 +35,11 @@ pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<Account>
 - What a session holds, `Account`, derives `Serialize` and `Deserialize`: an id and a name, never the hash.
 - `.require_session()` after a route answers `401` without `Authorization: Bearer <token>`; its handler takes
   `session: Session<Account>` and reads `session.values`.
-- Tokens are opaque; only their SHA-256 is stored, in the cache, for `SESSION_LIFETIME` seconds. After a change of rights,
+- Tokens are opaque; only a hash of each is stored, in the cache, for `SESSION_LIFETIME` seconds. After a change of rights,
   `sessions.rotate(session)` gives a new token.
+- The cache serves one server. For several behind a load balancer, set `config.session_store` in `src/routes.rs`, before
+  `Sessions::new` and `App::new` read the settings, to a store that they share: `tower-sessions-redis-store` for Redis,
+  `tower-sessions-sqlx-store` for the pool of `Storage::Database`, as `Some(Arc::new(store))`.
 - For a browser, `SESSION_COOKIE=true`: answer the header `Set-Cookie` of `sessions.cookie(&session)`, as
   `Ok(([(header::SET_COOKIE, cookie)], Resource(...)))`, and give `session.csrf_token()` in the body; the browser sends it
   in `X-CSRF-Token` on every `POST`, `PUT`, `PATCH` and `DELETE`. On sign-out, answer `sessions.expired_cookie()`.

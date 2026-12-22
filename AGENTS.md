@@ -21,7 +21,7 @@ example to follow: replace it once yours exists.
 | MCP server for the coding agents (in `.mcp.json`) | `cargo run --bin orbel -- mcp` |
 | Fill the tables for development, empty the cache | `cargo run --bin orbel -- db seed`, `cache clear` |
 
-`cargo xtask check` runs `orbel-check` from the Orbel core, at the revision pinned in `Cargo.toml`: in order and
+`cargo xtask check` runs `orbel-check` from the Orbel core, at the version pinned in `Cargo.toml`: in order and
 stopping at the first failure, `cargo fmt --check`, the strict rules, `cargo clippy --all-targets --all-features --
 -D warnings`, `cargo doc` with warnings denied, the tests through `cargo llvm-cov` with 100 % line coverage, the
 doctests, and `cargo audit --deny warnings`. CI runs the same command. `cargo-llvm-cov` 0.9.4 and `cargo-audit`
@@ -49,7 +49,7 @@ cause, never as passed.
 - The limits hold for tests too. Tests return `Result` and use `?`; they never `unwrap`.
 - `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `.cargo/config.toml` and the `[workspace.lints]` table are
   pinned: they must equal the copies of `orbel-check`, and every package sets `[lints] workspace = true` only.
-  `orbel`, `orbel-check` and `orbel-console` share one revision in `Cargo.toml`. Changing it may change the rules: only the owner of the
+  `orbel`, `orbel-check` and `orbel-console` share one exact version in `Cargo.toml`. Changing it may change the rules: only the owner of the
   project decides it.
 
 ## Never
