@@ -41,7 +41,7 @@ A rule that these cannot write, such as an end after a start, is a type that che
 
 A value that two models cannot share is a constraint, which alone refuses the second of two requests at once: the column in
 `Model::UNIQUE`, for the JSON files, and `UNIQUE` in the migration. The write then fails with `StorageError::Duplicate`, a
-`409`; `From<StorageError> for UserError` makes it `EmailTaken`, a `422` on the field.
+`409`; `From<StorageError> for UserError` makes it `UserRefusal::EmailTaken`, a `422` on the field.
 
 The row of another table exists when the service that keeps it finds it. A foreign key also holds it, in a database, whose
 refusal is a `StorageError::Reference`, a `409`:

@@ -38,6 +38,7 @@ Then try it:
 curl -X POST localhost:8000/v1/users -H 'Content-Type: application/json' \
   -d '{"email": "ada@example.com", "name": "Ada"}'
 curl localhost:8000/v1/users
+curl -X POST localhost:8000/v1/users/1/deactivate
 ```
 
 In debug, <http://localhost:8000/docs> shows every route and tries it. With Docker instead of Rust, `docker compose up`
@@ -56,7 +57,7 @@ serves the API on the same address, in production mode: without `/docs`, and wit
 | `src/users.rs` | The façade of the users: its routes, and what the other domains use |
 | `src/users/interface.rs` | Their handlers and their public JSON; `interface/routes.rs` declares their endpoints |
 | `src/users/application.rs` | Their inputs and their use cases, without HTTP |
-| `src/users/domain.rs` | Their model |
+| `src/users/domain.rs` | Their model and its rules |
 | `src/users/infrastructure.rs` | The access to their table |
 | `.ai/skills/` | How to do each task, for the coding agents |
 | `tests/feature/` | The API as a client calls it, a file for each domain |

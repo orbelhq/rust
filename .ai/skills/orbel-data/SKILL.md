@@ -37,7 +37,8 @@ cargo run --bin orbel -- migrate status                   # applied or pending
 ```
 
 The API also applies them when it starts. A table has an integer `id` that the database numbers: the first migration
-says how on each database. A migration already released is never edited: add one.
+says how on each database. A migration already released is never edited: add one. A field added to a model also needs
+`#[serde(default)]` when a JSON file already holds some.
 
 A project has one database, and its migrations are written in the SQL of that one. Choose it before the first release: the
 binary holds the migrations, so another database takes new files and a new build. The tests that
@@ -65,23 +66,31 @@ The code is the same with JSON files and with a database:
 
 ```rust
 let transaction = self.storage.begin().await?;
-let product = transaction.table::<Product>().update_if(id, in_stock, |product| product.stock -= 1).await?;
+let product = transaction.table::<Product>().try_update(id, Product::take_one).await??;
 let product = product.ok_or(OrderError::MissingProduct(id))?;
 let order = transaction.table().create(Order { id: 0, product_id: product.id }).await?;
 transaction.commit().await?;
 ```
 
 An error, or a transaction that is dropped before `commit`, stores nothing. A transaction is the only code that opens the
-table of another domain, whose façade exports `Product` and `in_stock` for it. `in_stock` is a rule of
-`src/products/application.rs`, and the only place out of `interface` where a `Problem` is made, as `update_if` takes one:
+table of another domain, whose façade exports `Product` and `ProductRefusal` for it. `take_one` is a rule of
+`src/products/domain.rs`, on the model that it protects, and its refusal knows nothing of HTTP:
 
 ```rust
-pub(crate) fn in_stock(product: &Product) -> orbel::Result<()> {
-    if product.stock > 0 { Ok(()) } else { Err(Problem::new(StatusCode::CONFLICT, "This product is out of stock.")) }
+pub(crate) const fn take_one(&mut self) -> Result<(), ProductRefusal> {
+    if self.stock == 0 {
+        return Err(ProductRefusal::OutOfStock);
+    }
+
+    self.stock -= 1;
+    Ok(())
 }
 ```
 
-No other change comes between this check and the write, whereas a model read with `find` can change before the commit. Keep
+The first `?` is an error of the storage, the second one the refusal of the rule: `OrderError` has a `From` for each. A
+refusal alone does not end the transaction, but the `?` that returns it does.
+
+No other change comes between the rule and the write, whereas a model read with `find` can change before the commit. Keep
 the transaction short, and use only its own tables until its end: another one may wait for it, then answer `503`. The commit
 of JSON files is not atomic for a crash, that of a database is.
 

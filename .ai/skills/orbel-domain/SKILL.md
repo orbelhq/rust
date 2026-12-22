@@ -18,7 +18,7 @@ It writes the domain, from the name of the model in PascalCase and its fields (`
 | `src/products/interface.rs` | interface | The handlers, and `ProductResponse`, the public JSON |
 | `src/products/interface/routes.rs` | interface | The function `routes`, one line for each route |
 | `src/products/application.rs` | application | `CreateProduct`, `UpdateProduct`, and the service `Products`; add a `ProductError` with your first rule, as `UserError` |
-| `src/products/domain.rs` | domain | `Product`, the model |
+| `src/products/domain.rs` | domain | `Product`, the model; add its rules, and a `ProductRefusal` that names what they refuse, as `UserRefusal` |
 | `src/products/infrastructure.rs` | infrastructure | The access to the table: `table` and the impl of `Model` |
 | `tests/feature/products.rs` | test | The routes, as a client calls them |
 
@@ -42,5 +42,7 @@ sessions: Sessions`, build it in `src/routes/api.rs`, and read it in `routes(con
   but in a transaction that changes both: skill `orbel-data`.
 - Related models hold the id of the other: a post has `user_id: i64`; the service of the posts lists those of a user with
   `self.0.select().filter("user_id", Some(user_id)).paginate(paging)`.
-- A business rule lives in the service, never in a handler: a handler reads the request, calls the service and answers its
-  response.
+- A business rule is a method of the model that changes it or refuses, `User::deactivate`, tested beside it. The use case
+  runs it in the write, `self.0.try_update(id, User::deactivate)`, so that no other change comes between the two. A rule that
+  needs more than one model is in the service. When the refusals of a domain are more than three, group those of one subject
+  in an enum of their own, with its own `From<...> for Problem`. A handler reads the request, calls the service and answers its response.

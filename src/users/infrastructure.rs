@@ -11,7 +11,7 @@ impl Model for User {
     }
 
     fn values(&self) -> Values {
-        vec![("email", self.email.clone().into()), ("name", self.name.clone().into())]
+        vec![("email", self.email.clone().into()), ("name", self.name.clone().into()), ("active", self.active.into())]
     }
 }
 

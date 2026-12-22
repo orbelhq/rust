@@ -66,6 +66,6 @@ async fn describes_each_route_of_the_users() -> Test {
     let api = app::api(Config::default()).await?;
     let paths = api.openapi().get("paths").and_then(Value::as_object).ok_or("no paths")?;
 
-    assert!(["/v1/users", "/v1/users/{id}"].iter().all(|path| paths.contains_key(*path)));
+    assert!(["/v1/users", "/v1/users/{id}", "/v1/users/{id}/deactivate"].iter().all(|path| paths.contains_key(*path)));
     Ok(())
 }

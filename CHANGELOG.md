@@ -6,6 +6,21 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-alpha.5] - 2026-12-22
+
+### Added
+
+- `POST /v1/users/{id}/deactivate` deactivates a user, once: the second time answers `409`. It shows where a business rule
+  goes: `User::deactivate` in `src/users/domain.rs`, which knows nothing of HTTP, run in the write by the use case.
+  `UserResponse` has a field `active`, which a client cannot send. The table `users` has a new column: in a project made
+  before, add a migration, `ALTER TABLE users ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE`, or delete
+  `storage/data/users.json`.
+
+### Changed
+
+- The refusals of the users are a `UserRefusal`, in the domain layer. `interface` gives each its status.
+- Requires `orbel` 0.1.0-alpha.5, whose `Table::try_update` and `Table::try_delete` replace `update_if` and `delete_if`.
+
 ## [0.1.0-alpha.4] - 2026-12-22
 
 ### Added

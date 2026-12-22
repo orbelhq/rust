@@ -10,7 +10,7 @@ use serde_json::json;
 
 pub(crate) use self::routes::routes;
 use super::application::{CreateUser, ListUsers, UpdateUser, UserError, Users};
-use super::domain::User;
+use super::domain::{User, UserRefusal};
 
 /// The JSON of a user: the public contract of the API.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -18,6 +18,7 @@ pub(crate) struct UserResponse {
     id: i64,
     email: String,
     name: String,
+    active: bool,
 }
 
 pub(crate) async fn list(
@@ -53,6 +54,12 @@ pub(crate) async fn update(
     Ok(Resource(users.update(id, input, unchanged(precondition)).await?.into()))
 }
 
+pub(crate) async fn deactivate(State(users): State<Users>, Path(id): Path<i64>) -> Result<NoContent> {
+    users.deactivate(id).await?;
+
+    Ok(NoContent)
+}
+
 pub(crate) async fn delete(
     State(users): State<Users>,
     Path(id): Path<i64>,
@@ -77,7 +84,7 @@ fn email_taken() -> Problem {
 
 impl From<User> for UserResponse {
     fn from(user: User) -> Self {
-        Self { id: user.id, email: user.email, name: user.name }
+        Self { id: user.id, email: user.email, name: user.name, active: user.active }
     }
 }
 
@@ -85,8 +92,17 @@ impl From<UserError> for Problem {
     fn from(error: UserError) -> Self {
         match error {
             UserError::Missing(id) => Self::new(StatusCode::NOT_FOUND, format!("User {id} does not exist.")),
-            UserError::EmailTaken => email_taken(),
+            UserError::Refused(refusal) => refusal.into(),
             UserError::Storage(error) => error.into(),
+        }
+    }
+}
+
+impl From<UserRefusal> for Problem {
+    fn from(refusal: UserRefusal) -> Self {
+        match refusal {
+            UserRefusal::EmailTaken => email_taken(),
+            UserRefusal::AlreadyDeactivated => Self::new(StatusCode::CONFLICT, "The user is already deactivated."),
         }
     }
 }
