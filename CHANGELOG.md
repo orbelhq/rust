@@ -9,8 +9,9 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - The API itself: `cargo run` serves the example domain `users` under `/v1`, with its two layers, validation, pages,
-  preconditions, users kept in SQLite with migrations, a limit of 60 requests a minute for each client, and the
+  preconditions, users kept in JSON files or, by `STORAGE_DRIVER`, in a database with its migrations, a limit of 60 requests a minute for each client, and the
   settings of `.env`.
+- One file of routes for each version, `src/routes/v1.rs`, and `docker compose up`.
 - The OpenAPI document of the API, on `/openapi.json` in debug, named by `APP_NAME` and `APP_VERSION`, with the
   `.summary()` of each route.
 - An Orbel core on Axum and tower: a handler takes the service with `State`, and a middleware is a layer.

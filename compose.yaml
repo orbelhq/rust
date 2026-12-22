@@ -1,0 +1,18 @@
+# docker compose up starts the API on http://localhost:8000; docker compose down stops it.
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    # .env is for development: APP_DEBUG=true stays on the 127.0.0.1 port above, never on a public one.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8000"
+    volumes:
+      - storage:/app/storage
+
+volumes:
+  storage:

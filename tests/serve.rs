@@ -10,10 +10,8 @@ type Test = Result<(), Box<dyn Error>>;
 /// Starts the API on a free port, and reads its address in its first line of log.
 fn start() -> Result<(Child, String), Box<dyn Error>> {
     let mut command = Command::new(env!("CARGO_BIN_EXE_app"));
-    let mut api = command
-        .envs([("HOST", "127.0.0.1"), ("PORT", "0"), ("LOG_LEVEL", "info"), ("DATABASE_URL", "sqlite::memory:")])
-        .stdout(Stdio::piped())
-        .spawn()?;
+    let mut api =
+        command.envs([("HOST", "127.0.0.1"), ("PORT", "0"), ("LOG_LEVEL", "info")]).stdout(Stdio::piped()).spawn()?;
     let mut line = String::new();
     BufReader::new(api.stdout.take().ok_or("no log")?).read_line(&mut line)?;
     let port = line.trim_end().rsplit(':').next().unwrap_or_default();

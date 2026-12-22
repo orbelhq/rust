@@ -11,12 +11,14 @@ publish = false
 orbel.workspace = true
 schemars = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
-sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite"] }
+serde_json = "1.0.157"
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate"] }
+strum = { version = "0.28.0", features = ["derive"] }
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread"] }
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "fmt"] }
 
 [dev-dependencies]
-serde_json = "1.0.157"
+tempfile = "3.27.0"
 
 [lints]
 workspace = true
@@ -27,8 +29,8 @@ resolver = "3"
 
 [workspace.dependencies]
 # The Orbel core and its strict rules, at the same reviewed revision: a project cannot loosen the rules.
-orbel = { git = "https://github.com/orbelhq/rust-framework", rev = "2c255afe28c4edf305f8a5a6bf9f399951434e14", features = ["sqlx"] }
-orbel-check = { git = "https://github.com/orbelhq/rust-framework", rev = "2c255afe28c4edf305f8a5a6bf9f399951434e14" }
+orbel = { git = "https://github.com/orbelhq/rust-framework", rev = "c108d977932cdfb45f0d4acbbb1fc6c5cbf43c7c" }
+orbel-check = { git = "https://github.com/orbelhq/rust-framework", rev = "c108d977932cdfb45f0d4acbbb1fc6c5cbf43c7c" }
 
 # Pinned by orbel-check: every package sets `[lints] workspace = true`.
 [workspace.lints.rust]

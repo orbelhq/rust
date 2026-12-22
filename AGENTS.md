@@ -74,7 +74,8 @@ Each domain is a module of `src/` with two layers; other code reaches it through
 | Interface | `src/users/interface.rs` | HTTP: handlers, requests, responses (the public JSON), HTTP tests |
 | Application | `src/users/application.rs` | Models, use cases, the service that other domains receive |
 
-The versions are in `src/routes.rs`, one line for each domain: `.nest("/users", users::routes(...))`.
+The versions are in `src/routes.rs`. The routes of each are in a file of its own, `src/routes/v1.rs`, one line for
+each route, with the handlers that the façade gives.
 
 To add an endpoint:
 
@@ -87,7 +88,7 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `routes`, with `.summary("List the users")` after it, for the OpenAPI document. `.mcp()`
+4. Its route is one line of `src/routes/v1.rs`, with `.summary("List the users")` after it, for the OpenAPI document. `.mcp()`
    also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
 
 - The interface layer calls the application layer, never the reverse; the application layer knows nothing of
@@ -106,12 +107,14 @@ To add an endpoint:
 - Security: validate every value of a client before it reaches the application layer; SQL goes through
   placeholders; a secret never reaches a log or a response.
 - Big O: paginate every list; never query inside a loop.
-- The text of a query is a `&'static str`: a value that a client sent is always bound, never written into it.
-- A change of the tables is a new file of `migrations/`, `0002_add_...sql`; a file already released never changes, as
-  sqlx refuses to start on it.
-- A rule such as a unique email belongs to the database: the query meets the violation, and the error of the domain
-  names it. Never check first and write next.
-- Tests use `sqlite::memory:`, an empty database for each client.
+- A model names its table and the values of its columns with `Model`; `Table<T>` keeps it in a JSON file or in a
+  database, by `STORAGE_DRIVER`. For a query that `select()` cannot write, use the pool of `Database` with sqlx, whose
+  text is a `&'static str`: a value that a client sent is always bound, never written into it.
+- A change of the tables is a new file of `database/migrations/`, `0002_add_...sql`; a file already released never
+  changes, as sqlx refuses to start on it.
+- A rule such as a unique email is checked by the use case, for a clear answer on the field, and by a constraint of the
+  database, which alone refuses the second of two requests at once. JSON files have no constraint.
+- Tests keep their tables in a folder of `tempfile`, one for each client.
 
 ## Before you hand back
 

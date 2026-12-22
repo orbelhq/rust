@@ -25,18 +25,25 @@ curl localhost:8000/v1/users
 
 In debug, <http://localhost:8000/openapi.json> describes every route.
 
-The example domain, `src/users`, keeps its users in SQLite, in the file of `DATABASE_URL`. The API creates it at the
-first start, and applies the new files of `migrations/` at each start.
+The example domain, `src/users`, keeps its users in a JSON file, `storage/data/users.json`: enough to prototype. To
+move them to a database, set `STORAGE_DRIVER=database` and `DATABASE_URL` in `.env`: the code stays the same. The API
+applies the new files of `database/migrations` at each start. They are written for SQLite; the first one says what
+changes on PostgreSQL and MySQL. The users of the JSON file are not copied.
+
+The routes of the users are open to anyone: protect them or remove them before you put the API online.
+
+With Docker instead of Rust, `docker compose up` serves the API on the same address.
 
 ## Where Things Are
 
 | Path | Holds |
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
-| `src/routes.rs` | The versions of the API and its middlewares |
-| `src/database.rs`, `migrations/` | The pool of connections, and the tables |
+| `src/routes.rs` | The versions of the API, its middlewares and its storage |
+| `src/routes/v1.rs` | The routes of version 1, one line for each |
+| `database/migrations/` | The tables of the database |
 | `src/users/application.rs` | The model of the users, their inputs and their use cases, without HTTP |
-| `src/users/interface.rs` | Their routes, handlers and public JSON |
+| `src/users/interface.rs` | The handlers of their routes and their public JSON |
 | `tests/` | The API as a client calls it |
 
 ## Verifying
