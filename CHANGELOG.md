@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file. The format foll
   settings of `.env`.
 - The `orbel` command of the project, `cargo run --bin orbel -- routes`: its routes, its migrations, its cache, and 20
   users with `db seed`.
+- The Orbel core from crates.io, `0.1.0-alpha.1`, whose sessions several servers can share: skill `orbel-sessions`.
 - `.mcp.json` (`orbel mcp`) and the skills of `.ai/skills`, copied for the coding agents by `orbel ai install`:
   `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`, `orbel-testing`, `orbel-sessions`, `orbel-mcp`,
   `orbel-versioning`.
@@ -25,5 +26,5 @@ All notable changes to this project are documented in this file. The format foll
 - Inputs read by serde, with the rules of `schemars`: `#[derive(Deserialize, JsonSchema)]`.
 - An Orbel core that can offer a route to AI agents on `POST /mcp`, with `.mcp()`: none is offered yet.
 - Crate `app` and `cargo xtask`, which runs `orbel-check` from the Orbel core at a pinned
-  revision: rustfmt, strict rules, clippy, rustdoc, tests with 100 % line coverage, doctests and cargo audit; the
+  version: rustfmt, strict rules, clippy, rustdoc, tests with 100 % line coverage, doctests and cargo audit; the
   same command in the git hooks and in CI.
