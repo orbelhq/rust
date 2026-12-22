@@ -16,13 +16,13 @@ pub(crate) async fn sign_in(
     Json(input): Json<Credentials>,
 ) -> Result<Resource<SessionResponse>> {
     let account = auth.accounts.check(input).await?;
-    let session = auth.sessions.start(account).await?;
+    let session = auth.sessions.start(SignedIn { id: account.id, name: account.name }).await?;
 
     Ok(Resource(SessionResponse { token: session.token().to_owned() }))
 }
 
 /// `DELETE /v1/sessions`, on a route with `.require_session()`.
-pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<Account>) -> Result<NoContent> {
+pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<SignedIn>) -> Result<NoContent> {
     auth.sessions.end(&session).await?;
 
     Ok(NoContent)
@@ -32,9 +32,10 @@ pub(crate) async fn sign_out(State(auth): State<Auth>, session: Session<Account>
 - Check the credentials against a stored hash, never a password in clear: the crate `argon2`, inside
   `tokio::task::spawn_blocking`, as it takes long on purpose. A wrong email and a wrong password answer the same `401`,
   with the same message, after the same work.
-- What a session holds, `Account`, derives `Serialize` and `Deserialize`: an id and a name, never the hash.
+- What a session holds, `SignedIn`, is a struct of its own that derives `Serialize` and `Deserialize`: an id and a name,
+  never the account nor its hash.
 - `.require_session()` after a route answers `401` without `Authorization: Bearer <token>`; its handler takes
-  `session: Session<Account>` and reads `session.values`.
+  `session: Session<SignedIn>` and reads `session.values`.
 - Tokens are opaque; only a hash of each is stored, in the cache, for `SESSION_LIFETIME` seconds. After a change of rights,
   `sessions.rotate(session)` gives a new token.
 - The cache serves one server. For several behind a load balancer, set `config.session_store` in `src/routes.rs`, before

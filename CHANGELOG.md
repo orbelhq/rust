@@ -8,6 +8,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- `AGENTS.md` has a section `Security`: what a coding agent never does with the secrets, the data and the protections of
+  the project. The skill `orbel-sessions` keeps an id and a name in the session, not the account.
+- Git ignores every `.env` file, such as `.env.production`, except `.env.example`; Docker leaves them all out.
 - `tracing`, to log from your code: `tracing::info!(user.id, "user created")` when a user is created. `README.md` tells
   how to find a bug with the log, `AGENTS.md` how to write a line.
 - The API itself: `cargo run` serves the example domain `users` under `/v1`, with its façade and
