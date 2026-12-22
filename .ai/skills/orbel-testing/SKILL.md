@@ -24,7 +24,7 @@ async fn creates_a_product() -> Test {
 
 - `Test` is `Result<(), Box<dyn Error>>`: a test uses `?`, never `unwrap`. The limits of AGENTS.md hold for tests too.
 - Each test keeps its tables in a folder of its own, alive as long as its variable. A test that writes sessions, a cache
-  or files sets `cache_path` and `upload_path` there too.
+  or files sets `session_path`, `cache_path` and `upload_path` there too.
 - `answer.at("/errors/email")` reads one place of the JSON, by its JSON pointer; `answer.json::<T>()` reads the whole.
 - A test reads the answer of a command with `--json` when it has columns: they move with the names in them.
 - A header sent with every request:

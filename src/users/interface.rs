@@ -40,16 +40,14 @@ pub(crate) async fn create(
     Ok(Created::new(target.member(user.id), user.into()))
 }
 
-/// Changes the fields sent, unless `If-Match` names another version than the current one.
+/// Changes the fields sent, unless `If-Match` names another version than the stored one.
 pub(crate) async fn update(
     State(users): State<Users>,
     Path(id): Path<i64>,
     precondition: Precondition,
     Json(input): Json<UpdateUser>,
 ) -> Result<Resource<UserResponse>> {
-    precondition.check(&UserResponse::from(users.find(id).await?))?;
-
-    Ok(Resource(users.update(id, input).await?.into()))
+    Ok(Resource(users.update(id, input, unchanged(precondition)).await?.into()))
 }
 
 pub(crate) async fn delete(
@@ -57,10 +55,14 @@ pub(crate) async fn delete(
     Path(id): Path<i64>,
     precondition: Precondition,
 ) -> Result<NoContent> {
-    precondition.check(&UserResponse::from(users.find(id).await?))?;
-    users.delete(id).await?;
+    users.delete(id, unchanged(precondition)).await?;
 
     Ok(NoContent)
+}
+
+/// Refuses the stored user when `If-Match` names another version, as the API shows it.
+fn unchanged(precondition: Precondition) -> impl FnOnce(&User) -> Result<()> {
+    move |stored| precondition.check(&UserResponse::from(stored.clone()))
 }
 
 /// The same answer as an email that breaks a rule of its schema.

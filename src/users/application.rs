@@ -81,31 +81,27 @@ impl Users {
     }
 
     pub(crate) async fn create(&self, input: CreateUser) -> Result<User, UserError> {
-        self.check_free(Some(&input.email), None).await?;
-
         // The table gives the id.
         Ok(self.0.create(User { id: 0, email: input.email, name: input.name }).await?)
     }
 
-    /// Changes the fields sent: two changes at once cannot undo each other.
-    pub(crate) async fn update(&self, id: i64, input: UpdateUser) -> Result<User, UserError> {
-        self.check_free(input.email.as_deref(), Some(id)).await?;
-
-        self.0.update(id, |user| input.apply(user)).await?.ok_or(UserError::Missing(id))
+    /// Changes the fields sent, unless `allow` refuses the stored version: nothing comes between the two.
+    pub(crate) async fn update(
+        &self,
+        id: i64,
+        input: UpdateUser,
+        allow: impl FnOnce(&User) -> orbel::Result<()> + Send + 'static,
+    ) -> Result<User, UserError> {
+        self.0.update_if(id, allow, |user| input.apply(user)).await?.ok_or(UserError::Missing(id))
     }
 
-    pub(crate) async fn delete(&self, id: i64) -> Result<(), UserError> {
-        if self.0.delete(id).await? { Ok(()) } else { Err(UserError::Missing(id)) }
-    }
-
-    /// Refuses an email that another user than `owner` has. When two requests take it at once, only the constraint of a
-    /// database refuses the second one: JSON files have none.
-    async fn check_free(&self, email: Option<&str>, owner: Option<i64>) -> Result<(), UserError> {
-        let Some(email) = email else { return Ok(()) };
-        let holder = self.0.select().filter("email", Some(email)).first().await?;
-        let other = holder.filter(|user| Some(user.id) != owner);
-
-        other.map_or(Ok(()), |_| Err(UserError::EmailTaken))
+    /// Deletes the user, unless `allow` refuses the stored version.
+    pub(crate) async fn delete(
+        &self,
+        id: i64,
+        allow: impl FnOnce(&User) -> orbel::Result<()> + Send + 'static,
+    ) -> Result<(), UserError> {
+        if self.0.delete_if(id, allow).await? { Ok(()) } else { Err(UserError::Missing(id)) }
     }
 }
 
@@ -136,7 +132,11 @@ impl Error for UserError {}
 
 impl From<StorageError> for UserError {
     fn from(error: StorageError) -> Self {
-        Self::Storage(error)
+        match error {
+            // The email is the only value that two users cannot share.
+            StorageError::Conflict(_) => Self::EmailTaken,
+            error => Self::Storage(error),
+        }
     }
 }
 

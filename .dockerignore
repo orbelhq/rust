@@ -7,5 +7,6 @@ storage/data/*
 !storage/data/.gitignore
 storage/cache/*
 !storage/cache/.gitignore
+storage/sessions
 storage/uploads
 **/*.sqlite*

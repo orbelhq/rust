@@ -43,7 +43,7 @@ cause, never as passed.
 | `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, also inside `cfg_attr`; `macro_rules!`, `include!` | 0 |
 | `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `print!`, indexing that can panic | 0 |
 | `pub mod` below a crate root, `pub use x::*` | 0 |
-| `interface`, `http`, `hyper`, `axum`, `tower` named in the application layer | 0 |
+| A layer that names one over it, or HTTP out of `interface` | 0 |
 
 - Complexity: 1, plus 1 for each `if`, `else if`, `while`, `for`, `loop`, `let ... else`, `&&`, `||` and match
   guard, plus the arms of a `match` minus one. `?` does not count.
@@ -89,19 +89,17 @@ only.
 
 | Layer | File | Holds |
 | --- | --- | --- |
-| Façade | `src/users.rs` | The `pub use` of what the routes and the other domains use, and `service`, which joins the layers |
+| Façade | `src/users.rs` | Its routes, `routes`; `service`, which joins the layers; the `pub use` of what the other domains use |
 | Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON) |
 | Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive; `application/seed.rs`, its rows for `orbel db seed`, which `seed` in `src/routes.rs` calls |
 | Domain | `src/users/domain.rs` | The model |
 | Infrastructure | `src/users/infrastructure.rs` | The access to its table |
 
-The versions are in `src/routes.rs`. Each has one file, `src/routes/v1.rs`, with all its routes: a function for each
-domain, `users`, one line for each route, with the handlers that the façade gives.
+The versions are in `src/routes.rs`. Each has one file, `src/routes/v1.rs`: the list of its domains, `DOMAINS`, one line
+for each.
 
 To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
-`int`, `float`, `bool`, `array`): it writes them, a test, and
-the routes in version 1. The core `0.1.0-alpha.1` still writes the two former layers and a file of routes: until the next
-release, follow `users` by hand.
+`int`, `float`, `bool`, `array`): it writes them and a test, and adds the domain to the last version.
 
 To add an endpoint:
 
@@ -114,11 +112,11 @@ To add an endpoint:
    then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
    or `NoContent`; `From<UserError> for Problem` chooses the status of each error.
    Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `users` in `src/routes/v1.rs`, with `.summary("List the users")` after it, for the OpenAPI document.
-   `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
+4. Its route is one line of `routes` in `src/users.rs`, with `.summary("List the users")` after it, for the OpenAPI
+   document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/` calls it with `orbel::testing::Client`.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
-  knows of HTTP. The strict rules of the core `0.1.0-alpha.1` hold `application` only; review holds the others.
+  names HTTP: `http`, `hyper`, `axum`, `tower`.
 - No second model, repository trait or event without a need: the layers separate the code, they do not multiply it.
 - Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
   rustc refuses any path into a private layer of another domain.
@@ -144,8 +142,9 @@ To add an endpoint:
   text is a `&'static str`: a value that a client sent is always bound, never written into it.
 - A change of the tables is a new file of `database/migrations/`, `0002_add_...sql`; a file already released never
   changes, as sqlx refuses to start on it.
-- A rule such as a unique email is checked by the use case, for a clear answer on the field, and by a constraint of the
-  database, which alone refuses the second of two requests at once. JSON files have no constraint.
+- A value that two models cannot share, such as an email, is a constraint, never a query before the write: `Model::UNIQUE`
+  for JSON files and `UNIQUE` in the migration. The use case turns `StorageError::Conflict` into a clear answer.
+- A check of the stored model, such as `If-Match`, goes into the write: `update_if` and `delete_if`.
 - Tests keep their tables in a folder of `tempfile`, one for each client.
 
 ## Skills

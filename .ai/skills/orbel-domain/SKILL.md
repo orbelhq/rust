@@ -10,24 +10,24 @@ cargo run --bin orbel -- make resource Product name:string price:float in_stock:
 ```
 
 It writes the domain, from the name of the model in PascalCase and its fields (`string`, `int`, `float`, `bool`,
-`array`). The core `0.1.0-alpha.1` still writes two layers and a file of routes: until its next release, split them by
-hand as `users` is.
+`array`), 16 at most.
 
 | File | Layer | Holds |
 | --- | --- | --- |
-| `src/products.rs` | façade | The `pub use` of what the routes and the other domains use, and `service`, which joins the layers |
+| `src/products.rs` | façade | `routes`, one line for each route; `service`, which joins the layers; the `pub use` of what the other domains use |
 | `src/products/interface.rs` | interface | The handlers, and `ProductResponse`, the public JSON |
-| `src/products/application.rs` | application | `CreateProduct`, `UpdateProduct`, `ProductError`, and the service `Products` |
+| `src/products/application.rs` | application | `CreateProduct`, `UpdateProduct`, and the service `Products`; add a `ProductError` with your first rule, as `UserError` |
 | `src/products/domain.rs` | domain | `Product`, the model |
 | `src/products/infrastructure.rs` | infrastructure | The access to the table: `table` and the impl of `Model` |
-| `src/routes/v1.rs` | routes | The function `products`, one line for each route |
+| `src/routes/v1.rs` | routes | The line `crate::products::routes` of `DOMAINS` |
 | `tests/products.rs` | test | The routes, as a client calls them |
 
-It declares the domain in `src/lib.rs` and its routes in `src/routes/v1.rs`. Run `cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a migration: skill `orbel-data`.
+It declares the domain in `src/lib.rs` and adds it to the last version, here `src/routes/v1.rs`. Run `cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a migration: skill `orbel-data`.
 
 Design first: `cargo run --bin orbel -- make api openapi.json` does the same for each `POST /v1/products` of an OpenAPI
-document in JSON, with the rules of the schema of its body. A domain that exists is left as it is, and the command says
-why it did not create one.
+document in JSON, with the rules of the schema of its body. A domain that exists is left as it is. The command says
+why it did not create one, which operations of the document are left to write by hand, and which of its own the document
+does not have.
 
 - `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
   names HTTP, `axum` or `tower`.
