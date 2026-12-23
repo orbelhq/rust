@@ -8,8 +8,9 @@ description: Version the routes of an Orbel Rust API and document them. Use when
 - `.version(1, products::routes)` in `src/bootstrap/routes.rs` serves the routes of a domain under `/v1`: one line per domain in
   each version. A client can also send `Accept-Version: 1` on a path without a prefix.
 - A breaking change goes in a new version: `cargo orbel version new` copies the lines of the last one as `.version(2, ...)`.
-  Give the domain that breaks a function `routes_v2`, and list it there in place of `routes`. Adding a field to an answer or
-  a route is not breaking.
+  Write what differs in a module of its own, such as `src/products_v2.rs` with its `routes`, `handlers` and `response`,
+  which call the `ProductService` of `products`. List `products_v2::routes` there in place of `products::routes`. Adding a
+  field to an answer or a route is not breaking.
 - Deprecate an old version: `cargo orbel version deprecate --sunset=2027-07-01 1` writes `.deprecate(1, since, sunset)` next
   to it; its answers carry the headers `Deprecation` and `Sunset`. It goes on answering until you remove it.
   `.deprecation_link(1, "https://example.com/changes/v2")` links the page that explains its end.
