@@ -18,8 +18,6 @@ This is the starting point of a new API with [Orbel for Rust](https://github.com
 source framework for JSON APIs, organised by business domain. It starts empty, with its tests and a Docker setup:
 `cargo orbel make resource` writes your first domain, and [`examples/`](examples) shows two.
 
-> **Warning:** Version 0.x is an alpha: its API may still change. It is not ready for production.
-
 ## Getting Started
 
 You need Git and [rustup](https://rustup.rs), which installs the Rust version of `rust-toolchain.toml` by itself:
