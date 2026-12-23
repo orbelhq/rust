@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-alpha.7] - 2026-12-23
+
 The example of the skeleton is written another way, with `orbel` 0.1.0-alpha.7. The [upgrade
 guide](https://github.com/orbelhq/rust-framework/blob/0.x/UPGRADE.md) gives the replacement of each name, setting and
 command.
