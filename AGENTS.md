@@ -57,7 +57,7 @@ runs, also after a failure. CI runs the same command. `cargo-llvm-cov` 0.9.4 and
 | Parameters of a function or a constructor, each element of a tuple counted, beside `self` and the extractors of a handler (one that you write counts) | 3 |
 | Vague names (`data`, `item(s)`, `temp`, `tmp`, `helper(s)`, `manager(s)`, `util(s)`, `foo`, `bar`, `baz`), as a whole name or a word of one, `data2` too | 0 |
 | Lines of a file / characters of a line | 300 / 120 |
-| `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, `#[rustfmt::skip]`, `#[coverage]`, also inside `cfg_attr`; an example marked `ignore`; `macro_rules!`, `include!` | 0 |
+| `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, `#[rustfmt::skip]`, `#[coverage]`, also inside `cfg_attr`; an example marked `ignore`; `include!`, and a `macro_rules!` in a domain, with a repetition, that takes something else than expressions and names, or that puts one of them in an attribute or calls it as a macro | 0 |
 | A `cfg` on anything but `test`, `feature`, `unix`, `windows` and `target_os`; `not(test)`, `not(feature = "...")` | 0 |
 | `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `print!`, an index or a slice that can panic | 0 |
 | `pub mod` below a crate root, `pub use x::*` | 0 |
