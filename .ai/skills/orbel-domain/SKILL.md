@@ -44,7 +44,7 @@ reason: write that domain with `make resource`, then add the rule by hand.
 
 When the rules of a domain weigh more than its storage, write it in layers: AGENTS.md says what each one holds, and
 `examples/layered/` shows the orders. In a project without the examples, they are at
-https://github.com/orbelhq/rust/tree/0.x/examples/layered.
+https://github.com/orbelhq/rust/tree/1.x/examples/layered.
 
 1. `domain/`: the entity and its rules, its errors, with `#[derive(thiserror::Error)]` (`cargo add thiserror`), and the
    port of its storage, a trait. It uses its own files and what computes in the standard library.
