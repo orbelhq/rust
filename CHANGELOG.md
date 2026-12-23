@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-alpha.9] - 2026-12-23
+
+With `orbel` 0.1.0-alpha.9. The code of a project does not change.
+
+### Changed
+
+- `AGENTS.md` says which macros the check reads.
+
 ## [0.1.0-alpha.8] - 2026-12-23
 
 With `orbel` 0.1.0-alpha.8.

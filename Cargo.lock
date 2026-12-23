@@ -1429,9 +1429,9 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "orbel"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc1696faeb1a5a975b72a77161ca21d9fc8d2e756b028ef759fa0e7c39503482"
+checksum = "85e58283d975d9a524e03dfa956f2994d519b809fb96120ea24315f568be5fa4"
 dependencies = [
  "async-trait",
  "axum",
@@ -1472,9 +1472,9 @@ dependencies = [
 
 [[package]]
 name = "orbel-check"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14e049047415c7e61e0674bd5d78acb131a568d753654bf119a8603543de8834"
+checksum = "c96ccac3959ab865396e3e4610e546d032e86a9bc5e123e36dd58d7c7a8e0d48"
 dependencies = [
  "proc-macro2",
  "syn 3.0.10",
@@ -1483,9 +1483,9 @@ dependencies = [
 
 [[package]]
 name = "orbel-console"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94ec241dc64b7fd3f7db7aa5372d9af1d5700085553a5a0cc789b3d6fbc17d18"
+checksum = "f967f7c390417a3e5955065d76b9dd8495cd07c1ea45e89ec5ace4331e370c01"
 dependencies = [
  "clap",
  "futures-util",
