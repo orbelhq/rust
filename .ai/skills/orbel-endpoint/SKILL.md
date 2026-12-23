@@ -9,7 +9,7 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
    its rules in `#[schemars(...)]`.
 2. The use case in `service.rs`: `pub(crate) async fn publish(&self, id: i64, params: PublishParams) -> Result<Product,
    StoreError>`.
-3. The handler in `handlers.rs`, an async function of up to three extractors, the body last.
+3. The handler in `handlers.rs`, an async function of up to five extractors, the body last.
 4. The route, in the list of `routes.rs`: `post("/products/{id}/publish", handlers::publish).summary("Publish a
    product")`. The types of the handler give the input and the output to the OpenAPI document.
 5. A test in `tests/feature/<domain>.rs`, then `cargo orbel check`.
@@ -23,7 +23,7 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 | The page, `?page=2&per_page=20` | `paging: Paging` |
 | The JSON body, or a form with files | `Json(params): Json<CreateParams>`, `Form(params): Form<CreateParams>` |
 | The session, on a route with `.require_session()` | `session: Session<SignedIn>` |
-| Two of them in one argument, when there are more than three | `(Path(id), precondition): (Path<i64>, Precondition)` |
+| The version that the client read, with `If-Match` | `precondition: Precondition` |
 
 A `POST` or a `PATCH` that must not run twice, such as a payment, says `.idempotent()`: the client sends an
 `Idempotency-Key`, and the same key gets the same answer. Its writes go through the tables and `app.storage()`, never in

@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8] - 2026-12-23
+
+With `orbel` 0.1.0-alpha.8.
+
+### Changed
+
+- `clippy.toml` leaves the lines and the parameters of a function to the strict rules, which do not count the extractors
+  of a handler. The handler `update` of the flat example takes each of its extractors as an argument of its own.
+
 ## [0.1.0-alpha.7] - 2026-12-23
 
 The example of the skeleton is written another way, with `orbel` 0.1.0-alpha.7. The [upgrade
