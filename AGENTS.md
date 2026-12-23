@@ -4,47 +4,64 @@ The single source of rules for every agent and every human. `CLAUDE.md`, `.githu
 `.cursor/rules/project.mdc` only point here: never copy a rule into them.
 
 This is the skeleton of the Orbel framework for Rust: an API built with the crate `orbel` (`orbelhq/rust-framework`),
-that only serves JSON. The framework itself never lives here. The domain `users` is the
-example to follow: replace it once yours exists.
+that only serves JSON. The framework itself never lives here. The project starts empty: `examples/` shows how a domain is
+written.
 
 ## Verify
 
 | Task | Command |
 | --- | --- |
-| Everything, before declaring a task done | `cargo xtask check` |
+| Everything, before declaring a task done | `cargo xtask check`, or `cargo orbel check` (`--json` for machines) |
 | Format, strict rules and clippy (the pre-commit hook) | `cargo xtask fast` |
 | The strict rules alone | `cargo xtask strict` |
 | Install the git hooks (pre-commit: `fast`; pre-push: `check`) | `cargo xtask hooks` |
-| Run the API on http://127.0.0.1:8000, with the settings of `.env` | `cargo run` |
-| List the routes, print the OpenAPI document (`--json` for machines) | `cargo run --bin orbel -- routes`, `cargo run --bin orbel -- openapi` |
-| Create a migration, apply them, tell which are applied | `cargo run --bin orbel -- make migration create_orders`, `migrate`, `migrate status` |
-| Start the next version, announce the end of one | `cargo run --bin orbel -- version new`, `version deprecate 1 --sunset 2027-07-01` |
-| MCP server for the coding agents (in `.mcp.json`) | `cargo run --bin orbel -- mcp` |
-| Fill the tables for development, empty the cache | `cargo run --bin orbel -- db seed`, `cache clear` |
 
-`cargo xtask check` runs `orbel-check` from the Orbel core, at the version pinned in `Cargo.toml`: in order and
-stopping at the first failure, `cargo fmt --check`, the strict rules, `cargo clippy --all-targets --all-features --
--D warnings`, `cargo doc` with warnings denied, the tests through `cargo llvm-cov` with 100 % line coverage, the
-doctests, and `cargo audit --deny warnings`. CI runs the same command. `cargo-llvm-cov` 0.9.4 and `cargo-audit`
-0.23.0 must be installed (`cargo install --locked ...`). A step you could not run is reported as not run, with its
-cause, never as passed.
+`cargo xtask check` runs `orbel-check` from the Orbel core, at the version pinned in `Cargo.toml`: `cargo fmt --check`,
+the strict rules, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo doc` with warnings denied, the
+tests through `cargo llvm-cov` with 100 % line coverage, the doctests, and `cargo audit --deny warnings`. Every step
+runs, also after a failure. CI runs the same command. `cargo-llvm-cov` 0.9.4 and `cargo-audit` 0.23.0 must be installed
+(`cargo install --locked ...`). A step you could not run is reported as not run, with its cause, never as passed.
+
+## Commands
+
+| Task | Command |
+| --- | --- |
+| Serve the API on http://localhost:8000, with the settings of `.env` | `cargo run`, or `cargo orbel serve` |
+| List the routes | `cargo orbel routes` |
+| Read and try the routes in a browser | http://localhost:8000/docs (with `APP_DEBUG=true`) |
+| Write the OpenAPI 3.1 document | `cargo orbel openapi --output=openapi.json` |
+| Add a domain (a file per role, its migration, its tests) | `cargo orbel make resource Product name:string price:number` |
+| Create the domains of an OpenAPI document (design first) | `cargo orbel make api openapi.json` |
+| Apply the migrations of `database/migrations` | `cargo orbel migrate` (`cargo orbel migrate status` lists them) |
+| Write the next migration | `cargo orbel make migration create_posts` |
+| Fill the tables with fake rows | `cargo orbel db seed` |
+| Start the next API version | `cargo orbel version new` |
+| Show the versions and settings | `cargo orbel about` |
+| Start, follow and stop with Docker | `cargo orbel up`, `cargo orbel logs`, `cargo orbel down` |
+| Install the skills for the coding agents | `cargo orbel ai install` |
+| MCP server for the coding agents (in `.mcp.json`) | `cargo orbel mcp` |
+| Empty the cache; delete what expired, idempotency keys included | `cargo orbel cache clear`; `cargo orbel cache prune` |
+| Check the examples as projects | `sh scripts/examples.sh` |
+| Build a single binary | `cargo build --release` |
+
+`cargo orbel` is an alias of `.cargo/config.toml` for `cargo run --bin orbel --`, and lists every command by itself.
 
 ## Limits (blocking: `cargo xtask check`)
 
 | Rule | Limit |
 | --- | --- |
-| Cyclomatic complexity of a function | 3 |
-| Statements of a function, closures included | 8 |
+| Cyclomatic complexity of a function | 5 |
+| Statements of a function, closures included | 12 |
 | Lines between the braces of a function | 20 |
-| Nesting of blocks, closures included | 1 |
-| Parameters of a constructor (an associated function without `self` that returns `Self`) / of any function | 2 / 4 |
+| Nesting of blocks, closures included | 2 |
+| Parameters of a function or a constructor, beside `self` | 3 |
 | Vague names (`data`, `item(s)`, `temp`, `tmp`, `helper(s)`, `manager(s)`, `util(s)`, `foo`, `bar`, `baz`), as a whole name or a word of one, `data2` too | 0 |
 | Lines of a file / characters of a line | 300 / 120 |
 | `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, `#[rustfmt::skip]`, `#[coverage]`, also inside `cfg_attr`; an example marked `ignore`; `macro_rules!`, `include!` | 0 |
 | A `cfg` on anything but `test`, `feature`, `unix`, `windows` and `target_os`; `not(test)`, `not(feature = "...")` | 0 |
 | `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `print!`, an index or a slice that can panic | 0 |
 | `pub mod` below a crate root, `pub use x::*` | 0 |
-| A layer that names one over it or goes through the façade of its domain, or HTTP out of `interface` | 0 |
+| Uses of a file of a domain against its role (see Where code goes) | 0 |
 
 - Complexity: 1, plus 1 for each `if`, `else if`, `while`, `for`, `loop`, `let ... else`, `&&`, `||` and match
   guard, plus the arms of a `match` minus one. `?` does not count. A closure counts in its function, the arguments and
@@ -75,14 +92,13 @@ These cannot be checked by a tool; the reviewer refuses the pull request:
 
 Known blind spots of the tools, left to review: what a macro call holds that is neither an expression nor a block, the
 limits in doctests, branches inside combinators (`map_or`, `and_then`), a branch on the line of another one, a test that
-asserts nothing, a `let _outcome` that drops an error, an index of a map, another name for a thing of an outer layer,
-the code of a git submodule, a condition that no platform meets, and what a module of a domain beside its four layers
-uses.
+asserts nothing, a `let _outcome` that drops an error, an index of a map, another name for a thing that a role
+never uses, the code of a git submodule, and a condition that no platform meets.
 
 ## Parity
 
-For the repository `orbelhq/rust` only: a project made from it deletes this section and `.github/workflows/parity.yml`,
-which also asks for one commit in each pull request, and their two checks, `Parity / Check` and `Single commit`, from
+For the repository `orbelhq/rust` only: a project made from it deletes this section, `examples/`, `scripts/examples.sh` and
+`.github/workflows/parity.yml`, which also asks for one commit in each pull request, and their two checks, `Parity / Check` and `Single commit`, from
 `.github/rulesets/branches.json`. The skeletons of all languages share one approach: the same split of a domain, the
 same folders, the same names for the same concepts. [The table of the
 skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md) says where each one keeps each concept.
@@ -94,90 +110,87 @@ skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md) say
 
 ## Where code goes
 
-Each domain is a module of `src/`: a façade and four layers, always there. Other code reaches it through its façade
-only.
+`src/main.rs` starts the API and `src/bin/orbel.rs` the command `orbel`. `src/bootstrap/app.rs` sets what
+every domain shares: the middlewares, the limit of each client and the migrations. `src/bootstrap/routes.rs` lists the
+domains of each version, a line each, then the seeds. `database/migrations/` holds the tables, one `.sql` file per change,
+and `src/database/seeds/` the fake rows of `cargo orbel db seed`, a file per domain.
 
-| Layer | File | Holds |
+Each domain is a module of `src/`, `src/<domain>.rs`, which exports what the others use. It is flat, one folder with a
+file per role. `cargo orbel make resource` writes it, and the strict rules hold each file to its role:
+
+| File | Holds | Never uses |
 | --- | --- | --- |
-| Façade | `src/users.rs` | `service`, which joins the layers; `routes`, for `src/routes/api.rs`; the `pub use` of what the other domains use |
-| Interface | `src/users/interface.rs` | HTTP: handlers, responses (the public JSON); `interface/routes.rs`, the endpoints |
-| Application | `src/users/application.rs` | Inputs, use cases, the service that other domains receive |
-| Domain | `src/users/domain.rs` | The model, its rules and what they refuse |
-| Infrastructure | `src/users/infrastructure.rs` | The access to its table |
+| `routes.rs` | `routes(app)`: its endpoints | The storage, but to build the service |
+| `handlers.rs` | What answers each route: it calls the service and gives the response | The storage |
+| `params.rs` | What a client sends: a struct per route, its rules in attributes | HTTP, the storage, any other role |
+| `response.rs` | `UserResponse`, the public JSON | HTTP, the storage, the service |
+| `service.rs` | `UserService`, the use cases on its table, which every other domain goes through | HTTP, the response |
+| `<model>.rs` | The model: what is stored, and the rules that it keeps by itself | HTTP, any other role |
 
-`src/routes/api.rs` lists the domains that each version serves, one line each: `V1` is served under `/v1`. A domain
-declares its endpoints in its interface layer, `src/users/interface/routes.rs`, and its façade gives them. The rows of a
-domain for `orbel db seed` are in `src/database/seeds/users.rs`, which `seed` in `src/routes/api.rs` calls.
+A domain whose rules weigh more than its storage is written in layers instead, as `examples/layered/` shows. Start flat,
+and move to the layers when the rules ask for it. Each layer is a module, `domain.rs` beside `domain/`:
 
-`src/context.rs` is what the domains are built from: `Context` holds the settings and the storage. A service that a domain
-needs, such as `Sessions`, `Uploads` or a `Cache`, is one more field, and so is a setting of the project, a variable of
-`.env`. `api` in `src/routes/api.rs` builds them, so that a wrong value stops the start:
-`config.variables.get("SIGN_INS_PER_MINUTE")?.unwrap_or(5)`. A test gives its own in `Config { variables, .. }`.
+| Module | Holds | Never uses |
+| --- | --- | --- |
+| `domain` | The entities, their rules, their errors, and the ports: plain Rust | Anything but its own files and what computes in the standard library |
+| `application` | The use cases, a function each | `infrastructure`, `http`, the storage, HTTP |
+| `infrastructure` | The adapters of the ports: the tables, the clients of other APIs | `http` |
+| `http` | The routes, the handlers, the params and the response | `infrastructure`, the storage |
+| `module` | `routes(app)`, which binds each port to its adapter, and the answer to the errors of the domain | The routes and the storage of another domain |
 
-Every test of the API is in `tests/`, and what no route shows is tested beside its code. `tests/feature/` calls the API
-as a client does, in one program (`main.rs`) with a file for each domain, `users.rs`, one for the API itself, `api.rs`,
-one for the database, `database.rs`, and what they share, `support.rs`.
-
-To add a domain, start from `cargo run --bin orbel -- make resource Product name:string price:float` (types `string`,
-`int`, `float`, `bool`, `array`): it writes them and a test, and adds the domain to the last version.
-
-To add an endpoint:
-
-1. Its input is a struct of `application.rs` with `#[derive(Deserialize, JsonSchema)]`: `T` must be sent, `Option<T>` may
-   be missing, `Patch<T>` with `#[serde(default)]` tells a missing field from `null`. Its rules are those of `schemars`:
-   `#[schemars(email, url, length(min = 3, max = 80), range(min = 1))]`. A list of choices is an enum with the same
-   derives. A rule that these cannot write is a type that checks itself, with `#[serde(try_from = "...")]`.
-2. Its rule, if any, is a method of the model that changes it or refuses, `User::deactivate`. Its use case is a method of the
-   service, `Users`, which returns the error of the domain, `UserError`.
-3. Its handler in `interface.rs` is an async function whose arguments are up to four extractors: `State` for the service,
-   then `Path`, `Query`, `Paging`, `Target` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Page`
-   or `NoContent`; `From<UserError> for Problem` chooses the status of each error. Two extractors can share an argument,
-   as `(Path(id), precondition): (Path<i64>, Precondition)`, when there are more than four.
-   Its JSON is a struct that derives `Serialize` and `JsonSchema`, for the OpenAPI document.
-4. Its route is one line of `src/users/interface/routes.rs`, with `.summary("List the users")` after it, for the OpenAPI
-   document. `.mcp()` also offers it to AI agents on `POST /mcp`. Its test in `tests/feature/users.rs` calls it with
-   `orbel::testing::Client`.
-
-- `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none and
-  holds what several share. Only `interface` names HTTP: `http`, `hyper`, `axum`, `tower`, and `Problem` or
-  `orbel::Result`. Only `infrastructure` names `sqlx`: a model writes `#[derive(sqlx::FromRow)]` in full, without a `use`.
-- No second model, repository trait or event without a need: the layers separate the code, they do not multiply it.
-- Another domain uses users through what `src/users.rs` re-exports, received as a parameter: never a global.
-  rustc refuses any path into a private layer of another domain.
+- Another domain is reached through its service, the params that it takes and its model, which `src/<domain>.rs`
+  exports. A service holds that of the other, `ProductService::new(storage)`. It never reads the table of another
+  domain. A seed does the same.
+- A domain may add a file for a role of its own, such as the client of another API: `src/orders/payments.rs`. Nothing
+  is written in advance: no empty file, second model, trait with one implementation or event without a need.
+- Dependencies are explicit: `.with_state(UserService::new(app.storage()))` in `routes`. A setting of the project is a
+  variable of `.env`, read there: `app.config().variables.get("SIGN_INS_PER_MINUTE")`.
+- Every test of the API is in `tests/feature/`, in one program (`main.rs`): `api.rs`, the API as a whole, and a file
+  per domain, `products.rs`, which calls the API as a client does. What no route shows is tested beside its code.
+- A middleware is a layer of tower, added in `src/bootstrap/app.rs` with `.layer(...)`.
 - Files use `name.rs` next to `name/`, never `mod.rs`.
 
 ## Code
 
-- Rust idioms first: errors are values (`Result`, `?`), types make invalid states impossible. Split a function by
-  what it decides, never into one-call wrappers. Names say the role. A doc comment on every public item says what
-  the code cannot.
-- Responses are their own types, never the model: the response is the public JSON contract. A field that the wire
-  calls `data` takes its role as name and `#[serde(rename = "data")]`.
-- Security: validate every value of a client before it reaches the application layer; SQL goes through
-  placeholders; a secret never reaches a log or a response.
-- Log with the macros of [tracing](https://docs.rs/tracing), the values as plain or `?` fields, which are
-  quoted: `tracing::info!(user.id, "user created")`. Never write a value of a client as a `%` field or inside the text:
-  a line break in it would start a line of its own. Each line carries the id, the
-  method and the path of its request; a task of `tokio::spawn` keeps them with `.in_current_span()`. Every error of 500
-  or more is logged by itself. Never log a password, a token or a whole input.
+- A route is a value of the list of `routes.rs`: `get("/users/{id}", handlers::show).summary("Show a user")`. The type
+  of its parameter is that of the handler: `Path<i64>` is an integer, `Path<Uuid>` a UUID and `Path<String>` a text.
+  `.group("/admin", routes)` shares a prefix, `.require_session()` and `.layer(...)`.
+- A handler is one of Axum, an async function of up to three extractors: `State` for the service, then `Path`, `Query`,
+  `Paging` or `Precondition`, and `Json` last. Two of them can share an argument, as `(Path(id), precondition):
+  (Path<i64>, Precondition)`. It returns `Resource`, `Created`, `Page` or `NoContent`.
+- An input derives `Deserialize` and `JsonSchema`: `T` must be sent, `Option<T>` may be missing, `Patch<T>` with
+  `#[serde(default)]` tells a missing field from `null`. Its rules are those of `schemars`: `#[schemars(email, url,
+  length(min = 3, max = 80), range(min = 1))]`.
+- A handler that changes a resource gives `precondition.on(UserResponse::from)` to the service, which passes it to the
+  row it holds: a client that read another version gets 412. `.require_precondition()` on the route refuses a blind write
+  with 428.
+- `.idempotent()`, experimental, runs a `POST` or a `PATCH` once per `Idempotency-Key`: use it where a request sent twice would
+  cost, such as an order. It needs the migration of `idempotency_keys`: skill `orbel-endpoint`.
+- The id of a model is an `i64` that the table numbers, or a `String` that the domain gives, such as a UUID.
+- A business rule is a method of the model, `fn deactivate(&mut self) -> Result<(), DomainError>`, which returns
+  `DomainError::refused("The user is already deactivated.")`: 409. The service applies it with `table.change(id,
+  rule)`, which reads, decides and writes in one step: use it whenever a change depends on what is stored.
+- An unknown id answers 404 and a taken unique value 422 by themselves. A handler may return
+  `Problem::new(StatusCode::FORBIDDEN, "...")` for a refusal of HTTP. Errors render as RFC 9457 problem details.
+- Handlers return a response, never the model: the response is the public JSON contract. A field that the wire calls
+  `data` takes its role as name and `#[serde(rename = "data")]`.
+- Errors are values (`Result`, `?`), types make invalid states impossible. Split a function by what it decides, never
+  into one-call wrappers. Names say the role. A doc comment on every public item says what the code cannot.
+- Security: every value of a client is validated by its params before the handler runs; SQL goes through placeholders;
+  a secret never reaches a log or a response.
+- Log with the macros of [tracing](https://docs.rs/tracing) (`cargo add tracing`), the values as plain or `?` fields,
+  which are quoted: `tracing::info!(user.id, "user created")`. Never write a value of a client as a `%` field or inside
+  the text: a line break in it would start a line of its own. Each line carries the id, the method and the path of its
+  request; a task of `tokio::spawn` keeps them with `.in_current_span()`. Every error of 500 or more is logged by
+  itself. Never log a password, a token or whole params.
 - Big O: paginate every list; never query inside a loop.
-- A model names its table and the values of its columns with `Model`; `Table<T>` keeps it in a JSON file or in a
-  database, by `STORAGE_DRIVER`. For a query that `select()` cannot write, use the pool of `Database` with sqlx, whose
-  text is a `&'static str`: a value that a client sent is always bound, never written into it.
-- A change of the tables is a new file of `database/migrations/`, `0002_add_...sql`; a file already released never
-  changes, as sqlx refuses to start on it.
-- A value that two models cannot share, such as an email, is a constraint, never a query before the write: `Model::UNIQUE`
-  for JSON files and `UNIQUE` in the migration. The use case turns `StorageError::Duplicate` into a clear answer.
-- A change of several tables that must happen whole is a transaction, `storage.begin()`: never two writes in a row.
-- A check of the stored model, such as `If-Match`, goes into the write, `try_update` and `try_delete`, and so
-  does a rule of the model: `self.0.try_update(id, User::deactivate)`.
-- Tests keep their tables in a folder of `tempfile`, one for each client.
+- A migration already applied never changes, as sqlx refuses to go on: add one.
 
 ## Skills
 
-Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.agents/skills/` by
-`cargo run --bin orbel -- ai install`): `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`,
-`orbel-testing`, `orbel-response`, `orbel-middleware`, `orbel-sessions`, `orbel-mcp`, `orbel-versioning`.
+Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.agents/skills/` by `cargo orbel ai
+install`): `orbel-domain`, `orbel-endpoint`, `orbel-validation`, `orbel-data`, `orbel-testing`, `orbel-response`,
+`orbel-middleware`, `orbel-sessions`, `orbel-mcp`, `orbel-versioning`.
 
 ## Security
 
@@ -200,7 +213,7 @@ Read the skill of the task, in `.ai/skills/` (copied to `.claude/skills/` and `.
 
 ## Before you hand back
 
-1. Reread your diff: over-engineering, dead code, useless comments, vague names, a layer crossed.
+1. Reread your diff: over-engineering, dead code, useless comments, vague names, a role that does the work of another.
 2. Check the parity (in the skeleton itself): a change of a folder, a concept or a behaviour matches the other
    skeletons and their table, or a named idiom explains the difference.
 3. Run `cargo xtask check` and read its whole output.

@@ -1,22 +1,22 @@
-//! The API whatever its domains: its binary, its health, its limits and its document.
+//! The API whatever its domains: its binaries, its health, its limits and its document.
 
 use std::error::Error;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
 
-use orbel::{Config, StatusCode};
-use serde_json::Value;
+use orbel::StatusCode;
+use orbel::testing::Client;
 
-use crate::support::{Test, with_ada};
+type Test = Result<(), Box<dyn Error>>;
 
-/// Starts the API on a free port, and reads its address in its first line of log.
+/// Starts the API on a free port, and reads its address in the line of log that says it serves.
 fn start() -> Result<(Child, String), Box<dyn Error>> {
     let mut command = Command::new(env!("CARGO_BIN_EXE_app"));
-    let mut api =
-        command.envs([("HOST", "127.0.0.1"), ("PORT", "0"), ("LOG_LEVEL", "info")]).stdout(Stdio::piped()).spawn()?;
-    let mut line = String::new();
-    BufReader::new(api.stdout.take().ok_or("no log")?).read_line(&mut line)?;
+    command.envs([("HOST", "127.0.0.1"), ("PORT", "0"), ("LOG_LEVEL", "info"), ("DATABASE_URL", "sqlite::memory:")]);
+    let mut api = command.stdout(Stdio::piped()).spawn()?;
+    let mut log = BufReader::new(api.stdout.take().ok_or("no log")?).lines().map_while(Result::ok);
+    let line = log.find(|line| line.contains("serving")).ok_or("no address")?;
     let port = line.trim_end().rsplit(':').next().unwrap_or_default();
     let digits: String = port.chars().take_while(char::is_ascii_digit).collect();
 
@@ -44,9 +44,18 @@ fn serves_until_a_sigterm() -> Test {
     Ok(())
 }
 
+#[test]
+fn runs_the_commands_of_the_project() -> Test {
+    let listed = Command::new(env!("CARGO_BIN_EXE_orbel")).args(["routes", "--json"]).output()?;
+
+    assert!(listed.status.success());
+    assert!(listed.stdout.starts_with(br#"{"routes":["#));
+    Ok(())
+}
+
 #[tokio::test]
 async fn tells_that_it_is_ready() -> Test {
-    let (_folder, client) = with_ada().await?;
+    let client = Client::new(app::api).await?;
 
     assert_eq!(client.get("/ready").await?.status(), StatusCode::OK);
     Ok(())
@@ -54,18 +63,9 @@ async fn tells_that_it_is_ready() -> Test {
 
 #[tokio::test]
 async fn limits_each_client_to_60_requests_a_minute() -> Test {
-    let (_folder, client) = with_ada().await?;
-    let answer = client.get("/v1/users").await?;
+    let answer = Client::new(app::api).await?.get("/v1/unknown").await?;
 
-    assert_eq!(answer.header("ratelimit-limit"), Some("60"));
-    Ok(())
-}
-
-#[tokio::test]
-async fn describes_each_route_of_the_users() -> Test {
-    let api = app::api(Config::default()).await?;
-    let paths = api.openapi().get("paths").and_then(Value::as_object).ok_or("no paths")?;
-
-    assert!(["/v1/users", "/v1/users/{id}", "/v1/users/{id}/deactivate"].iter().all(|path| paths.contains_key(*path)));
+    assert_eq!(answer.header("ratelimit-policy"), Some(r#""60-per-60s";q=60;w=60"#));
+    assert!(answer.header("ratelimit").is_some_and(|left| left.starts_with(r#""60-per-60s";a=59;w="#)));
     Ok(())
 }

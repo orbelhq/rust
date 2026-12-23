@@ -6,6 +6,35 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+The example of the skeleton is written another way, with `orbel` 0.1.0-alpha.6. The [upgrade
+guide](https://github.com/orbelhq/rust-framework/blob/0.x/UPGRADE.md) gives the replacement of each name, setting and
+command.
+
+### Changed
+
+- **Breaking:** the domain `users` is a flat folder with a file per role: `routes.rs`, `handlers.rs`, `params.rs`,
+  `response.rs`, `service.rs` and `user.rs`. The façade and the four layers are gone, and `src/context.rs` too.
+- **Breaking:** the users live in SQLite, in `storage/database.sqlite`: run `cargo orbel migrate` before the first
+  start. `DATABASE_URL` names PostgreSQL or MySQL.
+- **Breaking:** `POST /v1/users/{id}/deactivate` answers the user, no longer `204`.
+- The email of a user is kept in lowercase: `Ada@Example.com` and `ada@example.com` are one user.
+- **Breaking:** a new project starts empty: `cargo orbel make resource` writes its first domain. The users are in
+  `examples/flat/`, and `examples/layered/` shows the orders, a domain in layers whose rules are plain Rust.
+- **Breaking:** `src/bootstrap/app.rs`, the middlewares and the migrations, and `src/bootstrap/routes.rs`, one line per domain
+  in each version and the seeds, replace `src/routes/api.rs`.
+- `cargo orbel` runs a command of the project: `cargo orbel routes`.
+- `compose.yaml` applies the migrations in a service that ends before the API starts, and the image holds the command
+  `orbel`.
+
+### Added
+
+- `IDEMPOTENCY_LIFETIME` in `.env.example`: how long a route with `.idempotent()` keeps an answer.
+
+### Removed
+
+- **Breaking:** `STORAGE_DRIVER`, `STORAGE_PATH`, `SESSION_PATH`, and the crates `fake`, `strum`, `thiserror`,
+  `tracing` and `tracing-subscriber`, which the example no longer needs.
+
 ## [0.1.0-alpha.5] - 2026-12-22
 
 ### Added

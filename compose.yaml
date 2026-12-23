@@ -1,16 +1,27 @@
 # docker compose up starts the API on http://localhost:8000; docker compose down stops it.
+x-api: &api
+  build: .
+  # The image runs in production, and does not read .env, which is for development. Its settings go here:
+  # .env.example lists them.
+  environment:
+    # The names that clients call the API by, separated by commas: another one answers 421.
+    APP_HOSTS: localhost
+  volumes:
+    - storage:/app/storage
+
 services:
+  # Applies the migrations, then ends: the API starts after it.
+  migrate:
+    <<: *api
+    entrypoint: ["/app/orbel", "migrate"]
+
   api:
-    build: .
+    <<: *api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"
-    # The image runs in production, and does not read .env, which is for development. Its settings go here:
-    # .env.example lists them.
-    environment:
-      # The names that clients call the API by, separated by commas: another one answers 421.
-      APP_HOSTS: localhost
-    volumes:
-      - storage:/app/storage
 
 volumes:
   storage:

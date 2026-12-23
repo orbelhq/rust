@@ -1,128 +1,96 @@
 ---
 name: orbel-data
-description: Store the data of an Orbel Rust API (JSON files or SQL, migrations, seeds). Use when moving to a database, writing a migration, a query or rows for development.
+description: Store the data of an Orbel Rust API (SQLite, PostgreSQL or MySQL, migrations, seeds). Use when writing a migration, a query, a business rule or rows for development.
 ---
 
 # Store data
 
-The service of a domain keeps its model in a `Table<Product>`, made with `Table::new(storage)` in the infrastructure layer: `find(id)`,
-`create(model)`, `update(id, |product| ...)`, `delete(id)`, and `select()` to read a page or the first row:
+The service of a domain opens its table: `Table::new(storage)`, a `Table<Product>`.
 
-```rust
-self.0.select().filter("name", query.name).sort_by(query.sort.map(Into::into)).paginate(paging).await?
-```
-
-A filter of `None` keeps every row. `.filter_range("price", 10.0..=20.0)` keeps the rows of a range: of numbers, or of
-dates, such as those of a day. Instead of `paginate`, `.take(10)` reads the first rows without counting the others, and
-`.count()` counts them. `find`, `update` and `first` answer `None` when there is no such row, `delete`
-answers `false`. The impl of `Model`, in the same layer, names the table and gives the values of its columns.
-
-| `.env` | Where rows live |
+| Call | What it does |
 | --- | --- |
-| `STORAGE_DRIVER=json` (default) | One JSON file for each table: `storage/data/products.json` |
-| `STORAGE_DRIVER=database` | The table `products` of the database of `DATABASE_URL` |
+| `select().filter("name", params.name).sort_by(params.sort.as_deref()).paginate(paging)` | A page of the rows with equal values: `None` leaves a filter out |
+| `select()...first()` | The first row, or `None` |
+| `find(id)`, `find_many(ids)` | One row, by its id; the rows of several ids, by id, in one query |
+| `create(model)` | Adds a row, and gives it with its id |
+| `change(id, rule)` | Reads, decides and writes in one step |
+| `delete(id, check)` | Removes a row, once the check accepts it |
 
-The code is the same with both. A JSON file is written whole at each change, holds 8 MiB at most and serves one computer:
-it is for a prototype or a small table. Move to a database before the API has many writes or a second server.
+An unknown id is a `DomainError::NotFound`, answered with `404`. The model derives `sqlx::FromRow`, and its `Model` names
+the table, gives its id and the value of each column but the id. An `i64` is numbered by the database; with `type Id =
+String`, the domain gives the id, such as a UUID. A `UNIQUE` constraint of the migration answers `422` on its field
+when the value is taken.
 
-`DATABASE_URL` is `sqlite:storage/database.sqlite`,
-`postgres://user:password@host:5432/name` or `mysql://user:password@host:3306/name`: no driver to add.
-
-## Migrations
-
-```bash
-cargo run --bin orbel -- make migration create_products   # database/migrations/0002_create_products.sql, empty
-cargo run --bin orbel -- migrate                          # applies the new files
-cargo run --bin orbel -- migrate status                   # applied or pending
-```
-
-The API also applies them when it starts. A table has an integer `id` that the database numbers: the first migration
-says how on each database. A migration already released is never edited: add one. A field added to a model also needs
-`#[serde(default)]` when a JSON file already holds some.
-
-A project has one database, and its migrations are written in the SQL of that one. Choose it before the first release: the
-binary holds the migrations, so another database takes new files and a new build. The tests that
-use a database run the same migrations: give them the address of a server of that database too.
-
-## Queries
-
-For a query that `select()` cannot write, `Storage::Database(database)` holds the pool of sqlx, one variant for each
-database: `Database::Sqlite(pool)`, `Database::Postgres(pool)`, `Database::MySql(pool)`. The text is a literal and the
-values are bound, `?` on SQLite and MySQL, `$1` on PostgreSQL. It goes in `infrastructure`, the only layer that names `sqlx`:
+A business rule is a method of the model, in `<model>.rs`. It changes the model, or refuses, answered with `409`:
 
 ```rust
-sqlx::query_as::<_, Product>("SELECT * FROM products WHERE price <= ? LIMIT 20").bind(highest).fetch_all(pool).await?
-```
-
-`select()` has no join, no `OR` and no search in a text: such a list is a query of its own.
-
-Paginate every list, and never query inside a loop over rows: read them with one `JOIN`. SQLite keeps the date of a model as
-`2026-12-22T10:00:00.000000000Z`: bind that text to compare a date with its column.
-
-## Several tables at once
-
-A change of several tables that must happen whole is a transaction, in the use case of a service that holds the `Storage`.
-The code is the same with JSON files and with a database:
-
-```rust
-let transaction = self.storage.begin().await?;
-let product = transaction.table::<Product>().try_update(id, Product::take_one).await??;
-let product = product.ok_or(OrderError::MissingProduct(id))?;
-let order = transaction.table().create(Order { id: 0, product_id: product.id }).await?;
-transaction.commit().await?;
-```
-
-An error, or a transaction that is dropped before `commit`, stores nothing. A transaction is the only code that opens the
-table of another domain, whose façade exports `Product` and `ProductRefusal` for it. `take_one` is a rule of
-`src/products/domain.rs`, on the model that it protects, and its refusal knows nothing of HTTP:
-
-```rust
-pub(crate) const fn take_one(&mut self) -> Result<(), ProductRefusal> {
-    if self.stock == 0 {
-        return Err(ProductRefusal::OutOfStock);
+pub(crate) fn deactivate(&mut self) -> Result<(), DomainError> {
+    if !self.active {
+        return Err(DomainError::refused("The user is already deactivated."));
     }
 
-    self.stock -= 1;
+    self.active = false;
     Ok(())
 }
 ```
 
-The first `?` is an error of the storage, the second one the refusal of the rule: `OrderError` has a `From` for each. A
-refusal alone does not end the transaction, but the `?` that returns it does.
+The service calls `self.table.change(id, User::deactivate)`: of two requests at once, the second gets what the first
+stored, whereas a model read with `find` can change before the write.
 
-No other change comes between the rule and the write, whereas a model read with `find` can change before the commit. Keep
-the transaction short, and use only its own tables until its end: another one may wait for it, then answer `503`. The commit
-of JSON files is not atomic for a crash, that of a database is.
+`DATABASE_URL` is `sqlite:storage/database.sqlite` by default, `postgres://user:password@host:5432/name` or
+`mysql://user:password@host:3306/name`: no driver to add.
 
-For a query of your own in a transaction, use that of sqlx, `pool.begin()`, and send every query through it.
+## Migrations
 
-## Errors
+```bash
+cargo orbel make migration create_products   # database/migrations/0002_create_products.sql
+cargo orbel migrate                          # applies the new files, in order
+cargo orbel migrate status                   # applied or pending
+```
 
-| `StorageError` | Cause | Answer |
-| --- | --- | --- |
-| `Duplicate` | Another row has the value of a `UNIQUE` column | `409`, or a `422` on the field, as `EmailTaken` |
-| `Reference` | A foreign key: another row names the one to delete, or no row has the id | `409` |
-| `Full` | The table is over 8 MiB, or the disk is full | `507` |
-| `Unavailable` | The database is down, or a transaction keeps the tables too long | `503` |
+Write the SQL of your database, with an integer `id` that it gives itself. An applied migration is never edited, as sqlx
+refuses to go on: add one. The binary holds them: build it again after a change. The tests apply them too.
 
-JSON files have no foreign key: the service that deletes a row deletes, or refuses to leave, those that name it.
+- A constraint on several columns has a name, `CONSTRAINT one_seat_each UNIQUE (event_id, seat)`: it answers `409`.
+- In a `CREATE TABLE`, a foreign key is a line of its own, `FOREIGN KEY (user_id) REFERENCES users (id)`: MySQL ignores a
+  `REFERENCES` written after a column. A row that another one names is not deleted: `409`.
+
+## Queries
+
+A query that `select()` cannot write goes in the service, through the pool of sqlx: `storage.pool()?` is a `Pool::Sqlite`, a
+`Pool::Postgres` or a `Pool::MySql`. The text is a literal and the values are bound, `?` on SQLite and MySQL, `$1` on
+PostgreSQL:
+
+```rust
+sqlx::query_as::<_, Product>("SELECT * FROM products WHERE price <= ? LIMIT 20").bind(highest).fetch_all(pool).await
+```
+
+Paginate every list, and never query inside a loop: read the rows with one `JOIN`.
+
+## Several tables at once
+
+Changes that hold together are a transaction. The services take a storage: build them on that of the transaction.
+
+```rust
+let transaction = self.storage.begin().await?;
+let product = ProductService::new(transaction.storage()).take_one(params.product_id).await?;
+let order = Table::new(transaction.storage()).create(Order { id: 0, product_id: product.id }).await?;
+transaction.commit().await?;
+```
+
+An error, or a transaction dropped before `commit`, stores nothing. Keep it short, and use only its own storage until its
+end: another one may wait for it, then answer `503`. For a query of your own in a transaction, use that of sqlx,
+`pool.begin()`, and send every query through it.
 
 ## Dates and amounts
 
-A moment is an `OffsetDateTime` of the crate `time`: `cargo add time --features serde-well-known`, and the feature `time` of
-`sqlx`. The model and the inputs write it in RFC 3339, and the response shows the same:
-
-```rust
-#[serde(with = "time::serde::rfc3339")]
-#[schemars(with = "String", extend("format" = "date-time"))]
-ordered_at: OffsetDateTime,
-```
-
-The model has no `JsonSchema`, so it takes the first line only. An amount of money is an `i64` in its smallest unit, such as cents: an `f64` rounds.
+A moment is an `orbel::DateTime`, in RFC 3339 in the JSON: `DateTime::now()`. A day is a `String` with
+`#[schemars(extend("format" = "date"))]`. An amount of money is an `i64` in its smallest unit, such as cents: an `f64`
+rounds.
 
 ## Seeds
 
-A domain has `pub(crate) async fn seed(products: &Products)` in `src/database/seeds/products.rs`, which `src/lib.rs`
-declares. It creates its rows through the service, with the crate `fake` and a fixed seed, as
-`src/database/seeds/users.rs` does. `seed` in `src/routes/api.rs` calls it, and
-`cargo run --bin orbel -- db seed` runs it.
+`src/database/seeds/<domain>.rs` creates fake rows through the service, with `seeder.add("products", 20, ...)`, and
+`src/bootstrap/routes.rs` declares it with `.seeds(seeds::products)`. `examples/flat/src/database/seeds/users.rs` is an example:
+`src/lib.rs` declares its module. The fake values are `name()`, `email()`, `word()`, `sentence(6)`, `number(1, 100)`, `boolean()`, `date()` and
+`pick(&["draft", "published"])`. `cargo orbel db seed` runs them.

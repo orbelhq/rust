@@ -43,3 +43,29 @@ jobs:
       # The same command as on a laptop and in the pre-push hook.
       - name: cargo xtask check
         run: cargo xtask check
+
+  # Only for the skeleton itself: a project made from it deletes this job with examples/.
+  examples:
+    name: Examples
+    if: github.repository == 'orbelhq/rust'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Tools of the check
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit@0.23.0,cargo-llvm-cov@0.9.4
+          fallback: none
+
+      # Each example is a project of its own: the skeleton with its files over it.
+      - name: Check the examples
+        run: sh scripts/examples.sh

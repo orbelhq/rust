@@ -14,10 +14,9 @@
 
 ## About Orbel
 
-This is the starting point of a new API with [Orbel for Rust](https://github.com/orbelhq/rust-framework), an open source
-framework for JSON APIs. Your code is organised by business domain: the example domain, `users`, shows the shape of one,
-a façade and four layers. HTTP tests and a Docker setup come with it, so you can run your API and add your own domains
-right away.
+This is the starting point of a new API with [Orbel for Rust](https://github.com/orbelhq/rust-framework), an open
+source framework for JSON APIs, organised by business domain. It starts empty, with its tests and a Docker setup:
+`cargo orbel make resource` writes your first domain, and [`examples/`](examples) shows two.
 
 > **Warning:** Version 0.x is an alpha: its API may still change. It is not ready for production.
 
@@ -29,20 +28,21 @@ You need Git and [rustup](https://rustup.rs), which installs the Rust version of
 git clone https://github.com/orbelhq/rust my-api
 cd my-api
 cp .env.example .env
-cargo run
+cargo orbel make resource Product name:string price:number
+cargo orbel migrate   # the tables, in SQLite
+cargo run             # or cargo orbel up, with Docker, which does both
 ```
 
 Then try it:
 
 ```bash
-curl -X POST localhost:8000/v1/users -H 'Content-Type: application/json' \
-  -d '{"email": "ada@example.com", "name": "Ada"}'
-curl localhost:8000/v1/users
-curl -X POST localhost:8000/v1/users/1/deactivate
+curl localhost:8000/v1/products -H 'Content-Type: application/json' -d '{"name": "Lamp", "price": 35.5}'
+curl 'localhost:8000/v1/products?sort=-id'
 ```
 
 In debug, <http://localhost:8000/docs> shows every route and tries it. With Docker instead of Rust, `docker compose up`
-serves the API on the same address, in production mode: without `/docs`, and with the settings of `compose.yaml`.
+applies the migrations, then serves the API on the same address, in production mode: without `/docs`, and with the
+settings of `compose.yaml`.
 
 ## Project Structure
 
@@ -50,43 +50,74 @@ serves the API on the same address, in production mode: without `/docs`, and wit
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
-| `src/routes/api.rs` | The API: the domains that each version serves, one line each, and its middlewares |
-| `src/context.rs` | What the domains are built from: the settings and the storage |
-| `src/database/seeds/` | The rows of each domain for development, a file for each |
-| `database/migrations/` | The tables of the database |
-| `src/users.rs` | The façade of the users: its routes, and what the other domains use |
-| `src/users/interface.rs` | Their handlers and their public JSON; `interface/routes.rs` declares their endpoints |
-| `src/users/application.rs` | Their inputs and their use cases, without HTTP |
-| `src/users/domain.rs` | Their model and its rules |
-| `src/users/infrastructure.rs` | The access to their table |
-| `.ai/skills/` | How to do each task, for the coding agents |
-| `tests/feature/` | The API as a client calls it, a file for each domain |
+| `src/bootstrap/app.rs` | What every domain shares: the middlewares, the limit of each client, the migrations |
+| `src/bootstrap/routes.rs` | The domains of each version, a line each, then the seeds |
+| `src/<domain>.rs` | The files of a domain, and what the other domains use of it |
+| `src/<domain>/routes.rs` | Its endpoints |
+| `src/<domain>/handlers.rs` | What answers each of them |
+| `src/<domain>/params.rs` | What a client may send, validated |
+| `src/<domain>/response.rs` | The public JSON |
+| `src/<domain>/service.rs` | The use cases |
+| `src/<domain>/<model>.rs` | The model, with its rules |
+| `tests/feature/` | HTTP tests, run without a server: `api.rs`, and a file per domain |
+| `database/migrations/` | The SQL migrations of `orbel migrate` |
+| `src/database/seeds/` | The rows of development of `orbel db seed`, a file per domain |
+| `storage/` | The SQLite database, the cache and the uploaded files |
+| `.env.example` | Configuration |
+| `AGENTS.md`, `.ai/skills/` | Conventions and step-by-step recipes for you and your coding agent |
+
+Two examples show a domain, each one with its migration and its tests. Copy one over the project to run it,
+`cp -R examples/flat/. .`, or delete `examples/`:
+
+- [`examples/flat`](examples/flat): the users, a file per role. It is the form that `cargo orbel make resource` writes.
+- [`examples/layered`](examples/layered): the orders, whose rules are plain Rust, in `domain/`, `application/`,
+  `infrastructure/` and `http/`. It also needs `cargo add uuid --features v4`.
+
+## Adding a Resource
+
+```bash
+cargo orbel make resource Product name:string price:number
+cargo orbel migrate
+```
+
+This writes the domain `src/products/`, its migration and its tests, and adds its routes to the last version of
+`src/bootstrap/routes.rs`. A field is a `string`, `email`, `url`, `uuid`, `date`, `datetime`, `integer`, `number` or `boolean`.
+
+When the API is designed first, `cargo orbel make api openapi.json` writes the same domain for each `POST /v1/products` of
+its OpenAPI document, with the fields of its JSON body. It leaves the domains that exist alone, and says what it could not
+write, and why.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `cargo run --bin orbel -- make resource Product name:string price:float` | Create a domain, with its routes and its test |
-| `cargo run --bin orbel -- routes` | List the routes |
-| `cargo run --bin orbel -- migrate status` | Tell which migrations are applied |
-| `cargo run --bin orbel -- db seed` | Create 20 users |
-| `cargo run --bin orbel -- ai install` | Copy the skills of `.ai/skills` for your coding agent |
+| `cargo orbel make resource Product name:string price:number` | Create a domain, its migration and its tests |
+| `cargo orbel migrate` | Apply the migrations not applied yet |
+| `cargo orbel db seed` | Fill the tables with fake rows |
+| `cargo orbel make api openapi.json` | Create the domains of an OpenAPI document |
+| `cargo orbel routes` | List the routes |
+| `cargo orbel check` | Run the checks and the tests, as CI does |
+| `cargo orbel ai install` | Copy the skills of `.ai/skills` for your coding agent |
 | `cargo xtask hooks` | Once: git runs the checks before each commit and push |
-| `cargo xtask check` | Run every check, as CI does |
 
-`cargo run --bin orbel -- --help` lists the commands of the project.
+`cargo orbel` shows every command, and `--json` gives any of them an output that a program reads.
 
-## From JSON Files to a Database
+## The Database
 
-The example domain, `src/users`, keeps its users in a JSON file, `storage/data/users.json`: enough to start. To
-move them to a database, set `STORAGE_DRIVER=database` and `DATABASE_URL` in `.env`: the code stays the same. The API
-applies the new files of `database/migrations` at each start. They are written for SQLite; the first one says what
-changes on PostgreSQL and MySQL. The users of the JSON file are not copied.
+The rows live in SQLite, in `storage/database.sqlite`. For PostgreSQL or MySQL, the code of the domains stays the same:
+set `DATABASE_URL` in `.env`, and write the migrations in its SQL. Create a database for the tests too, on
+the same server and with the name of yours followed by `_test`: `app_test` beside `app`. Each test erases it.
+
+| Database | The column `id` |
+| --- | --- |
+| SQLite | `id INTEGER PRIMARY KEY AUTOINCREMENT` |
+| PostgreSQL | `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY` |
+| MySQL | `id BIGINT AUTO_INCREMENT PRIMARY KEY` |
 
 ## Finding a Bug
 
-The API writes its log on the standard output. A line of your own is one macro of
-[tracing](https://docs.rs/tracing), as in `src/users/interface.rs`:
+The API writes its log on the standard output. A line of your own is one macro of [tracing](https://docs.rs/tracing),
+after `cargo add tracing`:
 
 ```rust
 tracing::info!(user.id, "user created");
@@ -98,8 +129,12 @@ search the log for it to read all that the request did. An error of 500 or more 
 
 ## Before Going Online
 
-The routes of the users are open to anyone, and show their emails: protect them or remove them before you put
-the API online. `GET /health` answers while the API runs, and `GET /ready` answers `503` while its database is down, for a load balancer.
+The routes that `cargo orbel make resource` writes are open to anyone: protect those that change data with
+`.require_session()`. The skill [orbel-sessions](.ai/skills/orbel-sessions/SKILL.md) shows how. Keep
+`APP_DEBUG=false` on a server, set `APP_HOSTS`, and run `orbel migrate` before each new version of the API. Each client may
+send 60 requests a minute, as `src/bootstrap/app.rs` says. Behind a proxy, set `TRUSTED_PROXIES`: otherwise every client shares
+the limit of the proxy address. `GET /health` answers while the API runs, and `GET /ready` answers `503` while its database is
+down, for a load balancer.
 
 ## Documentation
 

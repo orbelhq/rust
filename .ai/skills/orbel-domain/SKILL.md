@@ -1,48 +1,57 @@
 ---
 name: orbel-domain
-description: Add a business domain to an Orbel Rust API (model, inputs, service, handlers, response, routes, test). Use when the API needs a new kind of thing, such as products or orders.
+description: Add a business domain to an Orbel Rust API (model, params, service, handlers, response, routes, test). Use when the API needs a new kind of thing, such as products or orders.
 ---
 
 # Add a domain
 
 ```bash
-cargo run --bin orbel -- make resource Product name:string price:float in_stock:bool
+cargo orbel make resource Product name:string price:number in_stock:boolean
+cargo orbel migrate
 ```
 
-It writes the domain, from the name of the model in PascalCase and its fields (`string`, `int`, `float`, `bool`,
-`array`), 16 at most.
+The first word is the name of the model in PascalCase, then come its fields, 16 at most: `string`, `email`, `url`, `uuid`,
+`date`, `datetime`, `integer`, `number` or `boolean`. It writes a flat folder, with a file per role:
 
-| File | Layer | Holds |
-| --- | --- | --- |
-| `src/products.rs` | façade | `service`, which joins the layers; `routes`, for `src/routes/api.rs`; the `pub use` of what the other domains use |
-| `src/products/interface.rs` | interface | The handlers, and `ProductResponse`, the public JSON |
-| `src/products/interface/routes.rs` | interface | The function `routes`, one line for each route |
-| `src/products/application.rs` | application | `CreateProduct`, `UpdateProduct`, and the service `Products`; add a `ProductError` with your first rule, as `UserError` |
-| `src/products/domain.rs` | domain | `Product`, the model; add its rules, and a `ProductRefusal` that names what they refuse, as `UserRefusal` |
-| `src/products/infrastructure.rs` | infrastructure | The access to the table: `table` and the impl of `Model` |
-| `tests/feature/products.rs` | test | The routes, as a client calls them |
+| File | Holds |
+| --- | --- |
+| `src/products.rs` | The modules of the domain, and the `pub(crate) use` of what the others use |
+| `src/products/routes.rs` | `routes(app)`: the list of its endpoints |
+| `src/products/handlers.rs` | What answers each route |
+| `src/products/params.rs` | `ListParams`, `CreateParams` and `UpdateParams`: what a client sends |
+| `src/products/response.rs` | `ProductResponse`, the public JSON |
+| `src/products/service.rs` | `ProductService`: `list`, `find`, `create`, `update`, `delete`, on its table |
+| `src/products/product.rs` | `Product`: what is stored, and its business rules |
+| `database/migrations/<number>_create_products.sql` | Its table |
+| `tests/feature/products.rs` | The tests that call its routes as a client does |
 
-It declares the domain in `src/lib.rs`, its test in `tests/feature/main.rs`, and adds one line to the list of the last
-version in `src/routes/api.rs`: `&[crate::users::routes, crate::products::routes]`. Run
-`cargo xtask check` after it. With `STORAGE_DRIVER=database`, the table also needs a
-migration: skill `orbel-data`.
+It declares the domain in `src/lib.rs` and its test in `tests/feature/main.rs`, and adds `.version(1, products::routes)` to
+`src/bootstrap/routes.rs`, in the last version. Then add the bounds of each field to `params.rs`, a `UNIQUE` constraint to the
+migration where one is needed, and run `cargo orbel check`.
 
-Design first: `cargo run --bin orbel -- make api openapi.json` does the same for each `POST /v1/products` of an OpenAPI
-document in JSON, with the rules of the schema of its body, its defaults and its fields that take `null`. A domain that exists is left as it is. The command says
-why it did not create one, which operations of the document are left to write by hand, and which of its own the document
-does not have. It exits with 1 when it refuses one.
+Design first: when the contract is already an OpenAPI document in JSON, `cargo orbel make api openapi.json` writes a domain
+for each `POST /v1/products` in it, with the fields and the bounds of its body. A refused path comes with its reason: write
+that domain with `make resource`, then add the rule by hand.
 
-A domain that needs more than the storage takes it from the `Context` of `src/context.rs`: add a field, such as `pub(crate)
-sessions: Sessions`, build it in `src/routes/api.rs`, and read it in `routes(context)` of the domain.
+- The table of AGENTS.md, "Where code goes", says what each file may use: `cargo xtask check` refuses the rest.
+- Another domain reaches the products through `ProductService`, which `src/products.rs` exports, received by its service:
+  `OrderService::new(storage)` holds a `ProductService::new(storage)`. It never reads the table `products`.
+- Related models hold the id of the other: a post has `user_id: i64`, and the service of the posts lists those of a user
+  with `self.table.select().filter("user_id", Some(user_id)).paginate(paging)`.
+- A business rule lives in the model or in the service, never in a handler: skill `orbel-data`.
 
-- `interface` calls `application`, which calls `infrastructure`; each may use `domain`, which uses none. Only `interface`
-  names HTTP, `axum` or `tower`.
-- Another domain reaches products through `crate::products::Products`, received as a parameter:
-  `orders::service(storage, products)`. The layers are private modules, and it never reads the table `products`,
-  but in a transaction that changes both: skill `orbel-data`.
-- Related models hold the id of the other: a post has `user_id: i64`; the service of the posts lists those of a user with
-  `self.0.select().filter("user_id", Some(user_id)).paginate(paging)`.
-- A business rule is a method of the model that changes it or refuses, `User::deactivate`, tested beside it. The use case
-  runs it in the write, `self.0.try_update(id, User::deactivate)`, so that no other change comes between the two. A rule that
-  needs more than one model is in the service. When the refusals of a domain are more than three, group those of one subject
-  in an enum of their own, with its own `From<...> for Problem`. A handler reads the request, calls the service and answers its response.
+# In layers
+
+When the rules of a domain weigh more than its storage, write it in layers: AGENTS.md says what each one holds, and
+`examples/layered/` shows the orders. In a project without the examples, they are at
+https://github.com/orbelhq/rust/tree/0.x/examples/layered.
+
+1. `domain/`: the entity and its rules, its errors, and the port of its storage, a trait. It uses its own files and what
+   computes in the standard library.
+2. `application/`: a function for each use case, `pay_order(orders, id, check)`, that receives the port.
+3. `infrastructure/`: the adapter of the port, on a table or another API.
+4. `http/`: the routes, the handlers, the params and the response.
+5. `module.rs`: `routes(app)` gives the adapter to the routes, and `impl From<OrderClosed> for DomainError` answers an error of
+   the domain with `409`. List it in `src/bootstrap/routes.rs`: `.version(1, orders::routes)`.
+
+Each layer is a module, `domain.rs` beside `domain/`, which exports what the next one uses.

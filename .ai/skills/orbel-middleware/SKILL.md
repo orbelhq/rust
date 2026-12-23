@@ -5,12 +5,13 @@ description: Add behaviour around the requests of an Orbel Rust API (CORS, rate 
 
 # Middlewares
 
-A middleware is a layer of [tower](https://docs.rs/tower).
+A middleware is a layer of [tower](https://docs.rs/tower). The first one declared is the outermost.
 
 | Scope | Where |
 | --- | --- |
-| Every route | `.layer(...)` on the `App`, in `src/routes/api.rs` |
-| Some routes | `.layer(...)` on their `Router`, after them, in `src/<domain>/interface/routes.rs` |
+| Every route | `.layer(...)` on the `App`, in `src/bootstrap/app.rs` |
+| Some routes | `.layer(...)` on their `Routes`, or on a group, in `src/<domain>/routes.rs` |
+| One route | `.layer(...)` on the route |
 
 - Rate limit: `Throttle::new(60, Duration::from_mins(1))` answers `429` with `Retry-After`; a stricter one for a sign-in:
   `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests, unless `Throttle::shared` gives
@@ -21,7 +22,7 @@ A middleware is a layer of [tower](https://docs.rs/tower).
 
 # Write one
 
-It is an async function, in `src/middleware.rs` that `src/lib.rs` declares, given to `orbel::axum::middleware::from_fn`:
+It is an async function, in a file of `src/bootstrap/`, such as `require_client.rs`, that `src/bootstrap.rs` declares, given to `orbel::axum::middleware::from_fn`:
 
 ```rust
 /// Refuses a request that does not name its client.
@@ -35,9 +36,10 @@ pub(crate) async fn require_client(request: Request, next: Next) -> Result<Respo
 ```
 
 `Request`, `Next` and `Response` come from `orbel::axum` (`extract`, `middleware`, `response`), the rest from `orbel`. A test
-covers the refused and the accepted request, then `cargo xtask check`.
+covers the refused and the accepted request, then `cargo orbel check`.
 
 # Cache
 
-`Cache::new(&config.cache_path)`, a field of `Context`, keeps values in files: `cache.remember("stats.total", lifetime, async || count().await)` gives
-the value of the key, or that of the closure, then kept. `cargo run --bin orbel -- cache clear` empties it.
+`app.cache()`, given to the service in `routes`, keeps values in files: `cache.remember("stats.total", lifetime, async || count().await)` gives
+the value of the key, or that of the closure, then kept. `cargo orbel cache clear` empties it, the sessions included, and
+`cargo orbel cache prune` deletes what expired, which a running API does every hour.
