@@ -1,4 +1,4 @@
-use orbel::{DomainError, Routes, get, post};
+use orbel::{Routes, get, post};
 
 use super::handlers;
 use crate::orders::domain::Orders;
@@ -7,7 +7,7 @@ use crate::orders::domain::Orders;
 ///
 /// They are an example, open to anyone: before you put the API online, protect them with `.require_session()`.
 /// Without a session, all the clients share the keys of `Idempotency-Key`: they send random ones, such as UUIDs.
-pub(crate) fn routes<O: Orders<Error = DomainError>>(orders: O) -> Routes {
+pub(crate) fn routes<O: Orders>(orders: O) -> Routes {
     Routes::new([
         post("/orders", handlers::create::<O>).summary("Place an order, once per Idempotency-Key").idempotent(),
         get("/orders/{id}", handlers::show::<O>).summary("Show an order"),

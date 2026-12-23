@@ -7,14 +7,14 @@ use orbel::testing::Client;
 use orbel::{HeaderValue, StatusCode};
 use serde_json::{Value, json};
 
-type Test = Result<(), Box<dyn Error>>;
+type Test = Result<(), Box<dyn Error + Send + Sync>>;
 
 fn sent() -> Value {
     json!({ "customer": "Ada", "lines": [{ "product": "Lamp", "quantity": 2, "unit_price": 3550 }] })
 }
 
 /// A client of an API of its own, with the path of an order that was placed there.
-async fn api_with_order() -> Result<(Client, String), Box<dyn Error>> {
+async fn api_with_order() -> Result<(Client, String), Box<dyn Error + Send + Sync>> {
     let client = Client::new(app::api).await?;
     let placed = with_key(&client).post("/v1/orders", &sent()).await?;
     let path = placed.header("location").ok_or("no location")?.to_owned();
@@ -70,6 +70,7 @@ async fn pays_an_order_on_the_version_that_the_client_read() -> Test {
 
     assert_eq!((paid.status(), paid.at("/data/status")?), (StatusCode::OK, json!("paid")));
     assert_eq!(late.status(), StatusCode::PRECONDITION_FAILED);
+    assert_eq!(late.at("/detail")?, "The order has changed since you read it.");
     Ok(())
 }
 
@@ -89,7 +90,7 @@ async fn changes_an_order_that_exists_on_a_version_that_was_read() -> Test {
     let (client, path) = api_with_order().await?;
     let unknown = "/v1/orders/0195f3a0-0000-7000-8000-000000000001";
     let blind = client.post(&format!("{path}/pay"), &json!({})).await?;
-    let missing = reader(&client, "\"1\"").post(&format!("{unknown}/pay"), &json!({})).await?;
+    let missing = reader(&client, "\"1\"").post(&format!("{unknown}/cancel"), &json!({})).await?;
 
     assert_eq!((blind.status(), missing.status()), (StatusCode::PRECONDITION_REQUIRED, StatusCode::NOT_FOUND));
     assert_eq!(client.get(unknown).await?.status(), StatusCode::NOT_FOUND);

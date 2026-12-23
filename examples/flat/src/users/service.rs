@@ -1,12 +1,12 @@
-use orbel::{Check, DomainError, Page, Paging, Storage, Table};
+use orbel::{Check, Page, Paging, Storage, StoreError, Table};
 
 use super::params::{CreateParams, ListParams, UpdateParams};
 use super::user::User;
 
 /// Reads and changes the users. Every other domain goes through it.
 ///
-/// An unknown id is a `DomainError::NotFound`, which the API answers with 404, and an email already used a
-/// `DomainError::Taken`, answered with 422.
+/// An unknown id is a `StoreError::NotFound`, which the API answers with 404, and an email already used a
+/// `StoreError::Taken`, answered with 422.
 #[derive(Debug, Clone)]
 pub(crate) struct UserService {
     table: Table<User>,
@@ -17,38 +17,38 @@ impl UserService {
         Self { table: Table::new(storage) }
     }
 
-    pub(crate) async fn list(&self, paging: Paging, params: ListParams) -> Result<Page<User>, DomainError> {
+    pub(crate) async fn list(&self, paging: Paging, params: ListParams) -> Result<Page<User>, StoreError> {
         self.table.select().filter("name", params.name).sort_by(params.sort.as_deref()).paginate(paging).await
     }
 
-    pub(crate) async fn find(&self, id: i64) -> Result<User, DomainError> {
+    pub(crate) async fn find(&self, id: i64) -> Result<User, StoreError> {
         self.table.find(id).await
     }
 
     /// Creates a user, active.
-    pub(crate) async fn create(&self, params: CreateParams) -> Result<User, DomainError> {
+    pub(crate) async fn create(&self, params: CreateParams) -> Result<User, StoreError> {
         self.table.create(params.into()).await
     }
 
     /// Changes the fields given, once `check` accepts what is stored.
-    pub(crate) async fn update(&self, id: i64, params: UpdateParams, check: Check<User>) -> Result<User, DomainError> {
+    pub(crate) async fn update(&self, id: i64, params: UpdateParams, check: Check<User>) -> Result<User, StoreError> {
         let change = |stored: &mut User| {
             check.pass(stored)?;
             *stored = params.applied_to(stored.clone());
             Ok(())
         };
 
-        self.table.change(id, change).await
+        Ok(self.table.change(id, change).await?)
     }
 
     /// Deletes the user, once `check` accepts what is stored.
-    pub(crate) async fn delete(&self, id: i64, check: Check<User>) -> Result<(), DomainError> {
+    pub(crate) async fn delete(&self, id: i64, check: Check<User>) -> Result<(), StoreError> {
         self.table.delete(id, check).await
     }
 
     /// Deactivates the user in one step: of two requests at once, the second is refused.
-    pub(crate) async fn deactivate(&self, id: i64) -> Result<User, DomainError> {
-        self.table.change(id, User::deactivate).await
+    pub(crate) async fn deactivate(&self, id: i64) -> Result<User, StoreError> {
+        Ok(self.table.change(id, User::deactivate).await?)
     }
 }
 

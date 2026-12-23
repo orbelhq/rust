@@ -5,7 +5,7 @@ use std::fs;
 
 /// The image builds the API with its own compiler: it must be the one that the checks ran on.
 #[test]
-fn builds_the_image_with_the_rust_of_the_project() -> Result<(), Box<dyn Error>> {
+fn builds_the_image_with_the_rust_of_the_project() -> Result<(), Box<dyn Error + Send + Sync>> {
     let toolchain = fs::read_to_string("rust-toolchain.toml")?;
     let version = toolchain.split('"').nth(1).ok_or("no channel")?;
     let dockerfile = fs::read_to_string("Dockerfile")?;

@@ -19,6 +19,7 @@ sqlx = { version = "0.9.1", default-features = false, features = ["macros", "mig
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread"] }
 
 [dev-dependencies]
+tempfile = "3.27.0"
 
 [lints]
 workspace = true
@@ -32,10 +33,11 @@ members = ["xtask"]
 resolver = "3"
 
 [workspace.dependencies]
-# The Orbel core and its strict rules, at the same exact version: a new version may change the rules.
-orbel = "=0.1.0-alpha.6"
-orbel-check = "=0.1.0-alpha.6"
-orbel-console = "=0.1.0-alpha.6"
+# The Orbel core and its strict rules, at the same exact version: a new version may change the rules. A build holds the
+# features that it names: `postgres` or `mysql` in `orbel` and `orbel-console`, and `mcp` in `orbel` for `.mcp()`.
+orbel = { version = "=0.1.0-alpha.7", features = ["docs"] }
+orbel-check = "=0.1.0-alpha.7"
+orbel-console = { version = "=0.1.0-alpha.7", features = ["mcp"] }
 
 # Pinned by orbel-check: every package sets `[lints] workspace = true`.
 [workspace.lints.rust]

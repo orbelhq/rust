@@ -1,4 +1,4 @@
-use super::OrderClosed;
+use super::OrderError;
 
 /// Where an order stands: placed, then paid or cancelled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,19 +57,24 @@ impl Order {
         self.lines.iter().map(|line| u64::from(line.quantity) * u64::from(line.unit_price)).sum()
     }
 
+    /// Refuses when the client read another version. Without one, any version is accepted.
+    pub(crate) fn expect(&self, read: Option<i64>) -> Result<(), OrderError> {
+        if read.is_none_or(|version| version == self.version) { Ok(()) } else { Err(OrderError::Stale) }
+    }
+
     /// Pays the order, once, and never after it was cancelled.
-    pub(crate) fn pay(&mut self) -> Result<(), OrderClosed> {
+    pub(crate) fn pay(&mut self) -> Result<(), OrderError> {
         self.close(OrderStatus::Paid)
     }
 
     /// Cancels the order, until it is paid.
-    pub(crate) fn cancel(&mut self) -> Result<(), OrderClosed> {
+    pub(crate) fn cancel(&mut self) -> Result<(), OrderError> {
         self.close(OrderStatus::Cancelled)
     }
 
-    fn close(&mut self, status: OrderStatus) -> Result<(), OrderClosed> {
+    fn close(&mut self, status: OrderStatus) -> Result<(), OrderError> {
         if self.status != OrderStatus::Placed {
-            return Err(OrderClosed(self.status));
+            return Err(OrderError::Closed(self.status));
         }
 
         self.status = status;
@@ -97,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    fn gets_a_new_version_when_it_is_paid() -> Result<(), OrderClosed> {
+    fn gets_a_new_version_when_it_is_paid() -> Result<(), OrderError> {
         let mut order = placed();
         order.pay()?;
 
@@ -106,13 +111,20 @@ mod tests {
     }
 
     #[test]
-    fn changes_no_more_once_it_is_closed() -> Result<(), OrderClosed> {
+    fn changes_no_more_once_it_is_closed() -> Result<(), OrderError> {
         let mut order = placed();
         order.cancel()?;
 
-        assert_eq!(order.pay(), Err(OrderClosed(OrderStatus::Cancelled)));
+        assert!(matches!(order.pay(), Err(OrderError::Closed(OrderStatus::Cancelled))));
         assert_eq!(order.version, 2);
         Ok(())
+    }
+
+    #[test]
+    fn is_expected_in_the_version_that_was_read() {
+        assert!(placed().expect(None).is_ok());
+        assert!(placed().expect(Some(1)).is_ok());
+        assert!(matches!(placed().expect(Some(2)), Err(OrderError::Stale)));
     }
 
     #[test]

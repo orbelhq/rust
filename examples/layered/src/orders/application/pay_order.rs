@@ -1,15 +1,10 @@
-use orbel::{Check, DomainError};
+use crate::orders::domain::{Order, OrderError, Orders};
 
-use crate::orders::domain::{Order, Orders};
-
-/// Pays an order, once `check` accepts the version of it that is stored.
-pub(crate) async fn pay_order<O>(orders: &O, id: &str, check: Check<i64>) -> Result<Order, DomainError>
-where
-    O: Orders<Error = DomainError>,
-{
+/// Pays an order, unless it is no longer in the version that the client read.
+pub(crate) async fn pay_order(orders: &impl Orders, id: &str, read: Option<i64>) -> Result<Order, OrderError> {
     let rule = |order: &mut Order| {
-        check.pass(&order.version)?;
-        Ok(order.pay()?)
+        order.expect(read)?;
+        order.pay()
     };
 
     orders.change(id, rule).await

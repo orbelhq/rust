@@ -1,9 +1,9 @@
-use orbel::{DomainError, Seeder};
+use orbel::{Seeder, StoreError};
 
 use crate::users::{CreateParams, UserService};
 
 /// Adds 20 users with plausible names, the same ones each time, for `cargo orbel db seed`.
-pub(crate) async fn users(seeder: &mut Seeder) -> Result<(), DomainError> {
+pub(crate) async fn users(seeder: &mut Seeder) -> Result<(), StoreError> {
     let service = &UserService::new(seeder.storage());
 
     seeder

@@ -1,4 +1,4 @@
-use orbel::{Created, DomainError, Json, Path, Precondition, Resource, Result, State, Versioned};
+use orbel::{Created, Json, Path, Precondition, Resource, Result, State, Versioned};
 
 use super::params::{OrderId, PlaceOrderParams};
 use super::response::{OrderResponse, shown};
@@ -8,7 +8,7 @@ use crate::orders::domain::Orders;
 type Shown = Result<Versioned<Resource<OrderResponse>>>;
 
 /// Places an order, and answers 201 with its location.
-pub(crate) async fn create<O: Orders<Error = DomainError>>(
+pub(crate) async fn create<O: Orders>(
     State(orders): State<O>,
     Json(params): Json<PlaceOrderParams>,
 ) -> Result<Versioned<Created<OrderResponse>>> {
@@ -18,28 +18,25 @@ pub(crate) async fn create<O: Orders<Error = DomainError>>(
     Ok(Versioned { version: order.version, answer: Created::new(order.into()) })
 }
 
-/// Shows an order. An unknown id answers 404 by itself.
-pub(crate) async fn show<O: Orders<Error = DomainError>>(
-    State(orders): State<O>,
-    Path(OrderId(id)): Path<OrderId>,
-) -> Shown {
+/// Shows an order. An unknown id answers 404.
+pub(crate) async fn show<O: Orders>(State(orders): State<O>, Path(OrderId(id)): Path<OrderId>) -> Shown {
     Ok(shown(show_order(&orders, &id).await?))
 }
 
 /// Pays an order, once: the second time answers 409.
-pub(crate) async fn pay<O: Orders<Error = DomainError>>(
+pub(crate) async fn pay<O: Orders>(
     State(orders): State<O>,
     Path(OrderId(id)): Path<OrderId>,
     precondition: Precondition,
 ) -> Shown {
-    Ok(shown(pay_order(&orders, &id, precondition.version()).await?))
+    Ok(shown(pay_order(&orders, &id, precondition.expected()?).await?))
 }
 
 /// Cancels an order that is not paid.
-pub(crate) async fn cancel<O: Orders<Error = DomainError>>(
+pub(crate) async fn cancel<O: Orders>(
     State(orders): State<O>,
     Path(OrderId(id)): Path<OrderId>,
     precondition: Precondition,
 ) -> Shown {
-    Ok(shown(cancel_order(&orders, &id, precondition.version()).await?))
+    Ok(shown(cancel_order(&orders, &id, precondition.expected()?).await?))
 }

@@ -24,9 +24,12 @@ async fn names_the_missing_field() -> Test {
 - With SQLite, the database of the tests is in memory. On PostgreSQL or MySQL, it is `app_test` beside the `app` of
   `DATABASE_URL`: create it once. One client has it at a time, so make one client in a test.
 - `client.api().seed().await?` runs the seeds.
-- `Test` is `Result<(), Box<dyn Error>>`: a test uses `?`, never `unwrap`.
+- `Test` is `Result<(), Box<dyn Error + Send + Sync>>`: a test uses `?`, never `unwrap`.
 - `answer.at("/data/name")` reads one place of the JSON, by its JSON pointer; `answer.json::<T>()` reads the whole.
 - A closure changes the settings: `Client::new(|config| app::api(Config { debug: true, ..config }))`.
+- A header for one request:
+  `client.request(Method::POST, "/v1/orders/1/pay").header(header::IF_MATCH, "\"1\"").send().await?`; `.json(&body)` sends a
+  body.
 - A header sent with every request:
   `client.with_header(header::AUTHORIZATION, format!("Bearer {token}").parse()?)`.
 - Upload: `client.post_form("/v1/avatars", MultipartForm::new().text("name", "Ada").file("avatar", "ada.png", png))`.

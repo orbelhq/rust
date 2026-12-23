@@ -1,4 +1,4 @@
-use orbel::{DomainError, Model, Values};
+use orbel::{Model, StoreError, Values};
 
 /// What is stored of a user.
 ///
@@ -13,9 +13,9 @@ pub(crate) struct User {
 
 impl User {
     /// Makes the user inactive. A user is deactivated once: the API answers 409 to the second time.
-    pub(crate) fn deactivate(&mut self) -> Result<(), DomainError> {
+    pub(crate) fn deactivate(&mut self) -> Result<(), StoreError> {
         if !self.active {
-            return Err(DomainError::refused("The user is already deactivated."));
+            return Err(StoreError::refused("The user is already deactivated."));
         }
 
         self.active = false;

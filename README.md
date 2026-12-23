@@ -64,14 +64,78 @@ settings of `compose.yaml`.
 | `src/database/seeds/` | The rows of development of `orbel db seed`, a file per domain |
 | `storage/` | The SQLite database, the cache and the uploaded files |
 | `.env.example` | Configuration |
+| `build.rs` | Builds the API again when a migration is added |
 | `AGENTS.md`, `.ai/skills/` | Conventions and step-by-step recipes for you and your coding agent |
 
-Two examples show a domain, each one with its migration and its tests. Copy one over the project to run it,
-`cp -R examples/flat/. .`, or delete `examples/`:
+## The Two Forms of a Domain
 
-- [`examples/flat`](examples/flat): the users, a file per role. It is the form that `cargo orbel make resource` writes.
-- [`examples/layered`](examples/layered): the orders, whose rules are plain Rust, in `domain/`, `application/`,
-  `infrastructure/` and `http/`. It also needs `cargo add uuid --features v4`.
+Two examples show a domain, each one with its migration and its tests. Copy one over the project to run it,
+`cp -R examples/flat/. .`, or delete `examples/`. Both forms live side by side in a project.
+
+**Flat, by default.** [`examples/flat`](examples/flat) holds the users, a file per role: it is what
+`cargo orbel make resource` writes. The model refuses with a `StoreError`, which the API answers with `409`:
+
+```rust
+// src/users/user.rs
+pub(crate) fn deactivate(&mut self) -> Result<(), StoreError> {
+    if !self.active {
+        return Err(StoreError::refused("The user is already deactivated."));
+    }
+
+    self.active = false;
+    Ok(())
+}
+
+// src/users/service.rs: of two requests at once, the second reads what the first stored
+Ok(self.table.change(id, User::deactivate).await?)
+```
+
+**In layers, when its rules weigh more than its storage.** [`examples/layered`](examples/layered) holds the orders. It
+also needs `cargo add uuid thiserror --features uuid/v4`. Its `domain/` imports nothing of Orbel, and `cargo xtask
+check` keeps it so. Its errors are its own; `thiserror` writes their text, and is the only crate that this layer may
+use, since it leaves nothing in the program but the code of the standard traits:
+
+```rust
+// src/orders/domain/error.rs
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum OrderError {
+    #[error("The order has changed since you read it.")]
+    Stale,
+    // ...
+}
+```
+
+| Layer | Holds |
+| --- | --- |
+| `domain/` | The order and its rules, its errors, and the port `Orders`, a trait |
+| `application/` | A function for each use case, `pay_order`, that receives the port |
+| `infrastructure/` | `SqlOrders`, the port on a table. `Table::change` gives back the error of the rule as the domain wrote it, `Changed::Refused(OrderError::Stale)` |
+| `http/` | The routes, the handlers, the params, the response |
+| `module.rs` | `routes(app)`, which binds the port to the table, and `impl From<OrderError> for Problem`, whose `match` does not compile without a status for each error |
+
+## Versions of a Resource and Retries
+
+A client that changes something sends `If-Match` with the `ETag` that it read. In a flat domain, the table compares
+while it holds the row: `service.update(id, params, precondition.on(UserResponse::from))`. In layers, the handler reads
+the version, and the domain compares it and refuses with its own error:
+
+```rust
+post("/orders/{id}/pay", handlers::pay::<O>).require_precondition(), // 428 without If-Match
+
+pay_order(&orders, &id, precondition.expected()?).await?             // an Option<i64>, the version that the client read
+```
+
+A handler that takes a `Precondition` and compares nothing never answers a success to an `If-Match`: it is a logged
+`500`.
+
+A `POST` that a client sends twice runs once when its route says `.idempotent()`: the same `Idempotency-Key` gets the
+first answer. The answers are kept in a table that the project creates first. Without it, the API refuses to start; if
+it goes while the API runs, `GET /ready` answers `503`:
+
+```bash
+cargo orbel make migration idempotency
+cargo orbel migrate
+```
 
 ## Adding a Resource
 
@@ -81,11 +145,12 @@ cargo orbel migrate
 ```
 
 This writes the domain `src/products/`, its migration and its tests, and adds its routes to the last version of
-`src/bootstrap/routes.rs`. A field is a `string`, `email`, `url`, `uuid`, `date`, `datetime`, `integer`, `number` or `boolean`.
+`src/bootstrap/routes.rs`. A field is a `string`, `email`, `url`, `uuid`, `date`, `datetime`, `integer`, `number` or
+`boolean`.
 
-When the API is designed first, `cargo orbel make api openapi.json` writes the same domain for each `POST /v1/products` of
-its OpenAPI document, with the fields of its JSON body. It leaves the domains that exist alone, and says what it could not
-write, and why.
+When the API is designed first, `cargo orbel make api openapi.json` writes the same domain for each `POST /v1/products`
+of its OpenAPI document, with the fields of its JSON body. It leaves the domains that exist alone, and says what it
+could not write, and why.
 
 ## Commands
 
@@ -104,15 +169,38 @@ write, and why.
 
 ## The Database
 
-The rows live in SQLite, in `storage/database.sqlite`. For PostgreSQL or MySQL, the code of the domains stays the same:
-set `DATABASE_URL` in `.env`, and write the migrations in its SQL. Create a database for the tests too, on
-the same server and with the name of yours followed by `_test`: `app_test` beside `app`. Each test erases it.
+The rows live in SQLite, in `storage/database.sqlite`. The migrations are SQL files, which `sqlx::migrate!` puts in the
+binary when it compiles `src/bootstrap/app.rs`. Cargo does not know that this file reads them: `build.rs` tells it, so
+that a new migration is never left out of a build. Keep it.
+
+For PostgreSQL or MySQL, the code of the domains stays the same:
+
+1. In `Cargo.toml`, add the feature `postgres` or `mysql` to `orbel` and to `orbel-console`. SQLite stays, for the test
+   of `tests/feature/api.rs` that starts the program on a database of its own.
+2. Set `DATABASE_URL` in `.env`, and write the migrations in its SQL.
+3. Create a database for the tests, on the same server and with the name of yours followed by `_test`: `app_test` beside
+   `app`. Each test erases it.
 
 | Database | The column `id` |
 | --- | --- |
 | SQLite | `id INTEGER PRIMARY KEY AUTOINCREMENT` |
 | PostgreSQL | `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY` |
 | MySQL | `id BIGINT AUTO_INCREMENT PRIMARY KEY` |
+
+SQLite has one writer at a time, and a route with `.idempotent()` holds it while its handler runs: call no slow service
+there, or move to a server.
+
+## Features
+
+A build holds what the project names in `Cargo.toml`:
+
+| Feature | Crates | What it adds |
+| --- | --- | --- |
+| `sqlite` | `orbel`, `orbel-console` | SQLite, by default |
+| `postgres`, `mysql` | `orbel`, `orbel-console` | The database of this name |
+| `docs` | `orbel` | `GET /docs`, in debug. The skeleton enables it |
+| `mcp` | `orbel` | `.mcp()` on a route, and `POST /mcp` for AI agents |
+| `mcp` | `orbel-console` | `cargo orbel mcp`, for your coding agent. The skeleton enables it |
 
 ## Finding a Bug
 
@@ -130,16 +218,18 @@ search the log for it to read all that the request did. An error of 500 or more 
 ## Before Going Online
 
 The routes that `cargo orbel make resource` writes are open to anyone: protect those that change data with
-`.require_session()`. The skill [orbel-sessions](.ai/skills/orbel-sessions/SKILL.md) shows how. Keep
-`APP_DEBUG=false` on a server, set `APP_HOSTS`, and run `orbel migrate` before each new version of the API. Each client may
-send 60 requests a minute, as `src/bootstrap/app.rs` says. Behind a proxy, set `TRUSTED_PROXIES`: otherwise every client shares
-the limit of the proxy address. `GET /health` answers while the API runs, and `GET /ready` answers `503` while its database is
-down, for a load balancer.
+`.require_session()`. The skill [orbel-sessions](.ai/skills/orbel-sessions/SKILL.md) shows how. Keep `APP_DEBUG=false`
+on a server, set `APP_HOSTS`, and run `orbel migrate` before each new version of the API. Each client may send 60
+requests a minute, as `src/bootstrap/app.rs` says. Behind a proxy, set `TRUSTED_PROXIES`: otherwise every client shares
+the limit of the proxy address. `GET /health` answers while the API runs, and `GET /ready` answers `503` while its
+database is down, for a load balancer. When the API stops, the requests in flight get `SHUTDOWN_TIMEOUT` seconds, 10 by
+default: give the orchestrator a little more. `WRITE_TIMEOUT`, 60 seconds, stops a handler that takes too long, with a
+`503`: answer `Accepted` for work that lasts longer.
 
 ## Documentation
 
-The guide on [orbelhq.com](https://orbelhq.com) covers PHP and Go today; the one for Rust is not written yet. Until
-then, the skills of [`.ai/skills/`](.ai/skills) explain each task, and the [README of the
+This page is the guide of Rust until [orbelhq.com](https://orbelhq.com) has one. The skills of
+[`.ai/skills/`](.ai/skills) explain each task, and the [README of the
 core](https://github.com/orbelhq/rust-framework#readme) lists its features.
 
 ## Contributing
