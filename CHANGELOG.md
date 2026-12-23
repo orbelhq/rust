@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Dependabot reads `Cargo.toml` again: `orbel` and `orbel-console` are written in `[dependencies]`, no longer in
+  `[workspace.dependencies]`.
+
 ## [1.0.0] - 2026-12-23
 
 With `orbel` 1.0.0, the first stable version: no version 1.x breaks the code of a project. The code does not change since
