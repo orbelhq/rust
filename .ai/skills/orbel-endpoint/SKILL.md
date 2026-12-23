@@ -5,27 +5,30 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 
 # Add an endpoint
 
-1. The input, if any, in `src/<domain>/application.rs`: a struct `PublishProduct` with
-   `#[derive(Debug, Deserialize, JsonSchema)]` and its rules in `#[schemars(...)]`.
-2. The rule in the model, `Product::publish(&mut self)`, which changes it or refuses with a `ProductRefusal`, and its use case in
-   the service, `self.0.try_update(id, Product::publish)`, as `Users::deactivate`. A new failure is a variant of
-   `ProductRefusal` or `ProductError`; a domain that `make resource` has just written
-   has none: write it as `UserError`, with its `From<StorageError>`.
-3. The handler in `src/<domain>/interface.rs`, an async function of up to four extractors, the body last.
-   `From<ProductError> for Problem` gives the status of the new failure.
-4. One route in `src/<domain>/interface/routes.rs`: `.post("/products/{id}/publish", publish)`, then
-   `.summary("Publish a product")`. The types of the handler give the input and the output to the OpenAPI document.
-5. A test in `tests/feature/<domain>.rs`, then `cargo xtask check`.
+1. The input in `src/<domain>/params.rs`: a struct `PublishParams` with `#[derive(Debug, Deserialize, JsonSchema)]` and its
+   rules in `#[schemars(...)]`.
+2. The use case in `service.rs`: `pub(crate) async fn publish(&self, id: i64, params: PublishParams) -> Result<Product,
+   DomainError>`.
+3. The handler in `handlers.rs`, an async function of up to three extractors, the body last.
+4. The route, in the list of `routes.rs`:
+   `post("/products/{id}/publish", handlers::publish).summary("Publish a product")`. The types of the handler give the input
+   and the output to the OpenAPI document.
+5. A test in `tests/feature/<domain>.rs`, then `cargo orbel check`.
 
 | Read | With |
 | --- | --- |
-| The service, given by `.with_state(...)` of the router | `State(products): State<Products>` |
-| `{id}` of the path | `Path(id): Path<i64>` |
+| The service, given by `.with_state(...)` of the routes | `State(service): State<ProductService>` |
+| `{id}` of the path: an integer, a `Uuid` or a `String`, by its type | `Path(id): Path<i64>` |
 | Two parameters of the path, in their order | `Path((user_id, slug)): Path<(i64, String)>` |
-| The query string | `Query(query): Query<ListProducts>` |
+| The query string | `Query(params): Query<ListParams>` |
 | The page, `?page=2&per_page=20` | `paging: Paging` |
-| The JSON body, validated | `Json(input): Json<CreateProduct>` |
-| A form with files, validated | `Form(input): Form<CreateAvatar>` |
-| Two of them in one argument, when there are more than four | `(Path(id), precondition): (Path<i64>, Precondition)` |
+| The JSON body, or a form with files | `Json(params): Json<CreateParams>`, `Form(params): Form<CreateParams>` |
+| The session, on a route with `.require_session()` | `session: Session<SignedIn>` |
+| Two of them in one argument, when there are more than three | `(Path(id), precondition): (Path<i64>, Precondition)` |
 
-What the handler returns is in the skill `orbel-response`.
+A `POST` or a `PATCH` that must not run twice, such as a payment, says `.idempotent()`: the client sends an
+`Idempotency-Key`, and the same key gets the same answer. Its writes go through the tables and `app.storage()`, never in a
+task that it spawns. Its table is a migration, `cargo orbel make migration create_idempotency_keys` ([its
+SQL](https://github.com/orbelhq/rust/blob/0.x/examples/layered/database/migrations/0002_create_idempotency_keys.sql)).
+
+What a handler returns is in the skill `orbel-response`.
