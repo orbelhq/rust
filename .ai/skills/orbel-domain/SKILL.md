@@ -10,8 +10,8 @@ cargo orbel make resource Product name:string price:number in_stock:boolean
 cargo orbel migrate
 ```
 
-The first word is the name of the model in PascalCase, then come its fields, 16 at most: `string`, `email`, `url`, `uuid`,
-`date`, `datetime`, `integer`, `number` or `boolean`. It writes a flat folder, with a file per role:
+The first word is the name of the model in PascalCase, then come its fields, 16 at most: `string`, `email`, `url`,
+`uuid`, `date`, `datetime`, `integer`, `number` or `boolean`. It writes a flat folder, with a file per role:
 
 | File | Holds |
 | --- | --- |
@@ -25,17 +25,17 @@ The first word is the name of the model in PascalCase, then come its fields, 16 
 | `database/migrations/<number>_create_products.sql` | Its table |
 | `tests/feature/products.rs` | The tests that call its routes as a client does |
 
-It declares the domain in `src/lib.rs` and its test in `tests/feature/main.rs`, and adds `.version(1, products::routes)` to
-`src/bootstrap/routes.rs`, in the last version. Then add the bounds of each field to `params.rs`, a `UNIQUE` constraint to the
-migration where one is needed, and run `cargo orbel check`.
+It declares the domain in `src/lib.rs` and its test in `tests/feature/main.rs`, and adds `.version(1, products::routes)`
+to `src/bootstrap/routes.rs`, in the last version. Then add the bounds of each field to `params.rs`, a `UNIQUE`
+constraint to the migration where one is needed, and run `cargo orbel check`.
 
-Design first: when the contract is already an OpenAPI document in JSON, `cargo orbel make api openapi.json` writes a domain
-for each `POST /v1/products` in it, with the fields and the bounds of its body. A refused path comes with its reason: write
-that domain with `make resource`, then add the rule by hand.
+Design first: when the contract is already an OpenAPI document in JSON, `cargo orbel make api openapi.json` writes a
+domain for each `POST /v1/products` in it, with the fields and the bounds of its body. A refused path comes with its
+reason: write that domain with `make resource`, then add the rule by hand.
 
 - The table of AGENTS.md, "Where code goes", says what each file may use: `cargo xtask check` refuses the rest.
-- Another domain reaches the products through `ProductService`, which `src/products.rs` exports, received by its service:
-  `OrderService::new(storage)` holds a `ProductService::new(storage)`. It never reads the table `products`.
+- Another domain reaches the products through `ProductService`, which `src/products.rs` exports, received by its
+  service: `OrderService::new(storage)` holds a `ProductService::new(storage)`. It never reads the table `products`.
 - Related models hold the id of the other: a post has `user_id: i64`, and the service of the posts lists those of a user
   with `self.table.select().filter("user_id", Some(user_id)).paginate(paging)`.
 - A business rule lives in the model or in the service, never in a handler: skill `orbel-data`.
@@ -46,12 +46,13 @@ When the rules of a domain weigh more than its storage, write it in layers: AGEN
 `examples/layered/` shows the orders. In a project without the examples, they are at
 https://github.com/orbelhq/rust/tree/0.x/examples/layered.
 
-1. `domain/`: the entity and its rules, its errors, and the port of its storage, a trait. It uses its own files and what
-   computes in the standard library.
-2. `application/`: a function for each use case, `pay_order(orders, id, check)`, that receives the port.
-3. `infrastructure/`: the adapter of the port, on a table or another API.
+1. `domain/`: the entity and its rules, its errors, with `#[derive(thiserror::Error)]` (`cargo add thiserror`), and the
+   port of its storage, a trait. It uses its own files and what computes in the standard library.
+2. `application/`: a function for each use case, `pay_order(orders, id, read)`, that receives the port.
+3. `infrastructure/`: the adapter of the port, on a table or another API. `Table::change` gives back the error of the
+   rule in `Changed::Refused`.
 4. `http/`: the routes, the handlers, the params and the response.
-5. `module.rs`: `routes(app)` gives the adapter to the routes, and `impl From<OrderClosed> for DomainError` answers an error of
-   the domain with `409`. List it in `src/bootstrap/routes.rs`: `.version(1, orders::routes)`.
+5. `module.rs`: `routes(app)` gives the adapter to the routes, and `impl From<OrderError> for Problem` gives a status to
+   each error. List it in `src/bootstrap/routes.rs`: `.version(1, orders::routes)`.
 
 Each layer is a module, `domain.rs` beside `domain/`, which exports what the next one uses.

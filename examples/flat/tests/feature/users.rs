@@ -7,14 +7,14 @@ use orbel::header::IF_MATCH;
 use orbel::testing::Client;
 use serde_json::{Value, json};
 
-type Test = Result<(), Box<dyn Error>>;
+type Test = Result<(), Box<dyn Error + Send + Sync>>;
 
 fn ada() -> Value {
     json!({ "id": 1, "email": "ada@example.com", "name": "Ada", "active": true })
 }
 
 /// A client of an API of its own, where Ada was created.
-async fn api_with_ada() -> Result<Client, Box<dyn Error>> {
+async fn api_with_ada() -> Result<Client, Box<dyn Error + Send + Sync>> {
     let client = Client::new(app::api).await?;
     client.post("/v1/users", &json!({ "email": "ada@example.com", "name": "Ada" })).await?;
 

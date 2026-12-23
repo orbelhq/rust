@@ -16,7 +16,7 @@ The service of a domain opens its table: `Table::new(storage)`, a `Table<Product
 | `change(id, rule)` | Reads, decides and writes in one step |
 | `delete(id, check)` | Removes a row, once the check accepts it |
 
-An unknown id is a `DomainError::NotFound`, answered with `404`. The model derives `sqlx::FromRow`, and its `Model` names
+An unknown id is a `StoreError::NotFound`, answered with `404`. The model derives `sqlx::FromRow`, and its `Model` names
 the table, gives its id and the value of each column but the id. An `i64` is numbered by the database; with `type Id =
 String`, the domain gives the id, such as a UUID. A `UNIQUE` constraint of the migration answers `422` on its field
 when the value is taken.
@@ -24,9 +24,9 @@ when the value is taken.
 A business rule is a method of the model, in `<model>.rs`. It changes the model, or refuses, answered with `409`:
 
 ```rust
-pub(crate) fn deactivate(&mut self) -> Result<(), DomainError> {
+pub(crate) fn deactivate(&mut self) -> Result<(), StoreError> {
     if !self.active {
-        return Err(DomainError::refused("The user is already deactivated."));
+        return Err(StoreError::refused("The user is already deactivated."));
     }
 
     self.active = false;
@@ -38,7 +38,8 @@ The service calls `self.table.change(id, User::deactivate)`: of two requests at 
 stored, whereas a model read with `find` can change before the write.
 
 `DATABASE_URL` is `sqlite:storage/database.sqlite` by default, `postgres://user:password@host:5432/name` or
-`mysql://user:password@host:3306/name`: no driver to add.
+`mysql://user:password@host:3306/name`. A server needs the feature `postgres` or `mysql` of `orbel` and
+`orbel-console`, in `Cargo.toml`.
 
 ## Migrations
 
@@ -52,14 +53,14 @@ Write the SQL of your database, with an integer `id` that it gives itself. An ap
 refuses to go on: add one. The binary holds them: build it again after a change. The tests apply them too.
 
 - A constraint on several columns has a name, `CONSTRAINT one_seat_each UNIQUE (event_id, seat)`: it answers `409`.
-- In a `CREATE TABLE`, a foreign key is a line of its own, `FOREIGN KEY (user_id) REFERENCES users (id)`: MySQL ignores a
-  `REFERENCES` written after a column. A row that another one names is not deleted: `409`.
+- In a `CREATE TABLE`, a foreign key is a line of its own, `FOREIGN KEY (user_id) REFERENCES users (id)`: MySQL ignores
+  a `REFERENCES` written after a column. A row that another one names is not deleted: `409`.
 
 ## Queries
 
-A query that `select()` cannot write goes in the service, through the pool of sqlx: `storage.pool()?` is a `Pool::Sqlite`, a
-`Pool::Postgres` or a `Pool::MySql`. The text is a literal and the values are bound, `?` on SQLite and MySQL, `$1` on
-PostgreSQL:
+A query that `select()` cannot write goes in the service, through the pool of sqlx: `storage.pool()?` is a
+`Pool::Sqlite`, a `Pool::Postgres` or a `Pool::MySql`. The text is a literal and the values are bound, `?` on SQLite and
+MySQL, `$1` on PostgreSQL:
 
 ```rust
 sqlx::query_as::<_, Product>("SELECT * FROM products WHERE price <= ? LIMIT 20").bind(highest).fetch_all(pool).await
@@ -78,8 +79,8 @@ let order = Table::new(transaction.storage()).create(Order { id: 0, product_id: 
 transaction.commit().await?;
 ```
 
-An error, or a transaction dropped before `commit`, stores nothing. Keep it short, and use only its own storage until its
-end: another one may wait for it, then answer `503`. For a query of your own in a transaction, use that of sqlx,
+An error, or a transaction dropped before `commit`, stores nothing. Keep it short, and use only its own storage until
+its end: another one may wait for it, then answer `503`. For a query of your own in a transaction, use that of sqlx,
 `pool.begin()`, and send every query through it.
 
 ## Dates and amounts
@@ -91,6 +92,6 @@ rounds.
 ## Seeds
 
 `src/database/seeds/<domain>.rs` creates fake rows through the service, with `seeder.add("products", 20, ...)`, and
-`src/bootstrap/routes.rs` declares it with `.seeds(seeds::products)`. `examples/flat/src/database/seeds/users.rs` is an example:
-`src/lib.rs` declares its module. The fake values are `name()`, `email()`, `word()`, `sentence(6)`, `number(1, 100)`, `boolean()`, `date()` and
-`pick(&["draft", "published"])`. `cargo orbel db seed` runs them.
+`src/bootstrap/routes.rs` declares it with `.seeds(seeds::products)`. `examples/flat/src/database/seeds/users.rs` is an
+example: `src/lib.rs` declares its module. The fake values are `name()`, `email()`, `word()`, `sentence(6)`, `number(1,
+100)`, `boolean()`, `date()` and `pick(&["draft", "published"])`. `cargo orbel db seed` runs them.

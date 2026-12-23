@@ -5,14 +5,13 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 
 # Add an endpoint
 
-1. The input in `src/<domain>/params.rs`: a struct `PublishParams` with `#[derive(Debug, Deserialize, JsonSchema)]` and its
-   rules in `#[schemars(...)]`.
+1. The input in `src/<domain>/params.rs`: a struct `PublishParams` with `#[derive(Debug, Deserialize, JsonSchema)]` and
+   its rules in `#[schemars(...)]`.
 2. The use case in `service.rs`: `pub(crate) async fn publish(&self, id: i64, params: PublishParams) -> Result<Product,
-   DomainError>`.
+   StoreError>`.
 3. The handler in `handlers.rs`, an async function of up to three extractors, the body last.
-4. The route, in the list of `routes.rs`:
-   `post("/products/{id}/publish", handlers::publish).summary("Publish a product")`. The types of the handler give the input
-   and the output to the OpenAPI document.
+4. The route, in the list of `routes.rs`: `post("/products/{id}/publish", handlers::publish).summary("Publish a
+   product")`. The types of the handler give the input and the output to the OpenAPI document.
 5. A test in `tests/feature/<domain>.rs`, then `cargo orbel check`.
 
 | Read | With |
@@ -27,8 +26,7 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 | Two of them in one argument, when there are more than three | `(Path(id), precondition): (Path<i64>, Precondition)` |
 
 A `POST` or a `PATCH` that must not run twice, such as a payment, says `.idempotent()`: the client sends an
-`Idempotency-Key`, and the same key gets the same answer. Its writes go through the tables and `app.storage()`, never in a
-task that it spawns. Its table is a migration, `cargo orbel make migration create_idempotency_keys` ([its
-SQL](https://github.com/orbelhq/rust/blob/0.x/examples/layered/database/migrations/0002_create_idempotency_keys.sql)).
+`Idempotency-Key`, and the same key gets the same answer. Its writes go through the tables and `app.storage()`, never in
+a task that it spawns. Its table is a migration, `cargo orbel make migration idempotency`.
 
 What a handler returns is in the skill `orbel-response`.

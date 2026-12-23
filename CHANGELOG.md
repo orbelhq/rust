@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-The example of the skeleton is written another way, with `orbel` 0.1.0-alpha.6. The [upgrade
+The example of the skeleton is written another way, with `orbel` 0.1.0-alpha.7. The [upgrade
 guide](https://github.com/orbelhq/rust-framework/blob/0.x/UPGRADE.md) gives the replacement of each name, setting and
 command.
 
@@ -15,32 +15,38 @@ command.
 - **Breaking:** the domain `users` is a flat folder with a file per role: `routes.rs`, `handlers.rs`, `params.rs`,
   `response.rs`, `service.rs` and `user.rs`. The façade and the four layers are gone, and `src/context.rs` too.
 - **Breaking:** the users live in SQLite, in `storage/database.sqlite`: run `cargo orbel migrate` before the first
-  start. `DATABASE_URL` names PostgreSQL or MySQL.
+  start. `DATABASE_URL` names PostgreSQL or MySQL, a feature each, `postgres` and `mysql`, that `orbel` and
+  `orbel-console` need in `Cargo.toml`. The skeleton also names `docs` and, for the command line, `mcp`.
 - **Breaking:** `POST /v1/users/{id}/deactivate` answers the user, no longer `204`.
 - The email of a user is kept in lowercase: `Ada@Example.com` and `ada@example.com` are one user.
 - **Breaking:** a new project starts empty: `cargo orbel make resource` writes its first domain. The users are in
-  `examples/flat/`, and `examples/layered/` shows the orders, a domain in layers whose rules are plain Rust.
-- **Breaking:** `src/bootstrap/app.rs`, the middlewares and the migrations, and `src/bootstrap/routes.rs`, one line per domain
-  in each version and the seeds, replace `src/routes/api.rs`.
+  `examples/flat/`, and `examples/layered/` shows the orders, a domain in layers whose rules are plain Rust and
+  refuse with an error of their own, `OrderError`.
+- **Breaking:** `src/bootstrap/app.rs`, the middlewares and the migrations, and `src/bootstrap/routes.rs`, one line per
+  domain in each version and the seeds, replace `src/routes/api.rs`.
 - `cargo orbel` runs a command of the project: `cargo orbel routes`.
 - `compose.yaml` applies the migrations in a service that ends before the API starts, and the image holds the command
   `orbel`.
 
 ### Added
 
+- `READ_HEADER_TIMEOUT`, `READ_TIMEOUT`, `WRITE_TIMEOUT` and `SHUTDOWN_TIMEOUT` in `.env.example`.
+- `README.md` is the guide of Rust: the two forms of a domain, the versions of a resource, the retries, the features.
+- `ACCESS_LOG_LEVEL` in `.env.example`: the level of the line that each request writes in the log.
 - `IDEMPOTENCY_LIFETIME` in `.env.example`: how long a route with `.idempotent()` keeps an answer.
 
 ### Removed
 
 - **Breaking:** `STORAGE_DRIVER`, `STORAGE_PATH`, `SESSION_PATH`, and the crates `fake`, `strum`, `thiserror`,
-  `tracing` and `tracing-subscriber`, which the example no longer needs.
+  `tracing` and `tracing-subscriber`, which an empty project does not need. `examples/layered/`
+  adds `thiserror` and `uuid`.
 
 ## [0.1.0-alpha.5] - 2026-12-22
 
 ### Added
 
-- `POST /v1/users/{id}/deactivate` deactivates a user, once: the second time answers `409`. It shows where a business rule
-  goes: `User::deactivate` in `src/users/domain.rs`, which knows nothing of HTTP, run in the write by the use case.
+- `POST /v1/users/{id}/deactivate` deactivates a user, once: the second time answers `409`. It shows where a business
+  rule goes: `User::deactivate` in `src/users/domain.rs`, which knows nothing of HTTP, run in the write by the use case.
   `UserResponse` has a field `active`, which a client cannot send. The table `users` has a new column: in a project made
   before, add a migration, `ALTER TABLE users ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE`, or delete
   `storage/data/users.json`.
@@ -54,27 +60,29 @@ command.
 
 ### Added
 
-- `.ai/skills/orbel-response` and `.ai/skills/orbel-middleware`: what an endpoint returns, and what runs around the requests.
+- `.ai/skills/orbel-response` and `.ai/skills/orbel-middleware`: what an endpoint returns, and what runs around the
+  requests.
 - The section of a version in this file becomes the notes of its GitHub release.
 - The skills tell how to change several tables in one transaction, how to keep a date and an amount, what each
   `StorageError` means, and how to sign in without telling who has an account.
 
 ### Changed
 
-- `src/routes/api.rs` builds the API and lists the domains that each version serves, one line each: it takes the place of
-  `src/routes.rs` and `src/routes/v1.rs`. The endpoints of the users are in `src/users/interface/routes.rs`, and their
-  façade gives them.
+- `src/routes/api.rs` builds the API and lists the domains that each version serves, one line each: it takes the place
+  of `src/routes.rs` and `src/routes/v1.rs`. The endpoints of the users are in `src/users/interface/routes.rs`, and
+  their façade gives them.
 - A domain is built from the `Context` of `src/context.rs`, which holds the settings and the storage.
 - The rows of a domain for `db seed` are in `src/database/seeds/`, a file for each.
 - Every test of the API is in `tests/feature/`, a file for each domain.
 - `Ada@example.com` and `ada@example.com` are one user: an email is kept in lower case.
 - `docker compose up` runs the API in production mode, with the settings of `compose.yaml`: it read `.env`, which is for
-  development, and could show the cause of an error to anyone. The build of the image keeps the crates that it has downloaded.
+  development, and could show the cause of an error to anyone. The build of the image keeps the crates that it has
+  downloaded.
 - The check that a pull request holds one commit is in `parity.yml`, which only the skeleton keeps: a project no longer
   has it.
-- Requires `orbel` 0.1.0-alpha.4: a value that another row has is `StorageError::Duplicate`, not `Conflict`, a field that
-  `Model::values` forgets is refused, `cargo xtask check` closes the ways around its rules, and only `infrastructure`
-  names `sqlx`. There was no skeleton 0.1.0-alpha.3.
+- Requires `orbel` 0.1.0-alpha.4: a value that another row has is `StorageError::Duplicate`, not `Conflict`, a field
+  that `Model::values` forgets is refused, `cargo xtask check` closes the ways around its rules, and only
+  `infrastructure` names `sqlx`. There was no skeleton 0.1.0-alpha.3.
 
 ## [0.1.0-alpha.2] - 2026-12-22
 
@@ -86,9 +94,9 @@ command.
 - `GET /ready` answers `503` while the database is down, for a load balancer.
 - `tracing`, to log from your code: `tracing::info!(user.id, "user created")` when a user is created. `README.md` tells
   how to find a bug with the log, `AGENTS.md` how to write a line.
-- The API itself: `cargo run` serves the example domain `users` under `/v1`, with its façade and
-  its four layers (`interface`, `application`, `domain`, `infrastructure`), validation, pages,
-  preconditions, users kept in JSON files or, by `STORAGE_DRIVER`, in a database with its migrations, a limit of 60 requests a minute for each client, and the
+- The API itself: `cargo run` serves the example domain `users` under `/v1`, with its façade and its four layers
+  (`interface`, `application`, `domain`, `infrastructure`), validation, pages, preconditions, users kept in JSON files
+  or, by `STORAGE_DRIVER`, in a database with its migrations, a limit of 60 requests a minute for each client, and the
   settings of `.env`.
 - The `orbel` command of the project, `cargo run --bin orbel -- routes`: its routes, its migrations, its cache, and 20
   users with `db seed`.

@@ -3,17 +3,23 @@
 use std::error::Error;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 use orbel::StatusCode;
 use orbel::testing::Client;
 
-type Test = Result<(), Box<dyn Error>>;
+type Test = Result<(), Box<dyn Error + Send + Sync>>;
 
-/// Starts the API on a free port, and reads its address in the line of log that says it serves.
-fn start() -> Result<(Child, String), Box<dyn Error>> {
+/// Creates the tables of the API in this folder, and starts it on a free port.
+///
+/// Its address is in the line of log that says it serves.
+fn start(folder: &Path) -> Result<(Child, String), Box<dyn Error + Send + Sync>> {
+    let database = format!("sqlite:{}", folder.join("api.sqlite").display());
+    let migrated = Command::new(env!("CARGO_BIN_EXE_orbel")).arg("migrate").env("DATABASE_URL", &database).output()?;
+    assert!(migrated.status.success(), "{}", String::from_utf8_lossy(&migrated.stderr));
     let mut command = Command::new(env!("CARGO_BIN_EXE_app"));
-    command.envs([("HOST", "127.0.0.1"), ("PORT", "0"), ("LOG_LEVEL", "info"), ("DATABASE_URL", "sqlite::memory:")]);
+    command.envs([("HOST", "127.0.0.1"), ("PORT", "0"), ("LOG_LEVEL", "info"), ("DATABASE_URL", &database)]);
     let mut api = command.stdout(Stdio::piped()).spawn()?;
     let mut log = BufReader::new(api.stdout.take().ok_or("no log")?).lines().map_while(Result::ok);
     let line = log.find(|line| line.contains("serving")).ok_or("no address")?;
@@ -35,7 +41,8 @@ fn health(address: &str) -> io::Result<String> {
 
 #[test]
 fn serves_until_a_sigterm() -> Test {
-    let (mut api, address) = start()?;
+    let folder = tempfile::tempdir()?;
+    let (mut api, address) = start(folder.path())?;
     let answer = health(&address)?;
     Command::new("kill").arg(api.id().to_string()).status()?;
 

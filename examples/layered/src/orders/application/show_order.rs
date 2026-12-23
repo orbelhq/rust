@@ -1,11 +1,6 @@
-use orbel::DomainError;
-
-use crate::orders::domain::{Order, Orders};
+use crate::orders::domain::{Order, OrderError, Orders};
 
 /// Shows an order.
-pub(crate) async fn show_order<O>(orders: &O, id: &str) -> Result<Order, DomainError>
-where
-    O: Orders<Error = DomainError>,
-{
+pub(crate) async fn show_order(orders: &impl Orders, id: &str) -> Result<Order, OrderError> {
     orders.find(id).await
 }

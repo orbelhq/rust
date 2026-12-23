@@ -43,7 +43,7 @@ Ok(account.filter(|_| is_right))
 ```
 
 - A `None` is a `401` of the handler, which says how to sign in:
-  `Problem::new(StatusCode::UNAUTHORIZED, "The email or the password is wrong.").with_header(WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"))`.
+  `Problem::unauthorized(HeaderValue::from_static("Bearer")).with_detail("The email or the password is wrong.")`.
 - What a session holds, `SignedIn`, is a struct of its own that derives `Serialize` and `Deserialize`: an id and a name,
   never the account nor its hash.
 - `.require_session()` after a route answers `401` without `Authorization: Bearer <token>`; its handler takes
