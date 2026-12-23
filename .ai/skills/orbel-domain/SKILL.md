@@ -22,7 +22,7 @@ The first word is the name of the model in PascalCase, then come its fields, 16 
 | `src/products/response.rs` | `ProductResponse`, the public JSON |
 | `src/products/service.rs` | `ProductService`: `list`, `find`, `create`, `update`, `delete`, on its table |
 | `src/products/product.rs` | `Product`: what is stored, and its business rules |
-| `database/migrations/<number>_create_products.sql` | Its table |
+| `src/database/migrations/<number>_create_products.sql` | Its table |
 | `tests/feature/products.rs` | The tests that call its routes as a client does |
 
 It declares the domain in `src/lib.rs` and its test in `tests/feature/main.rs`, and adds `.version(1, products::routes)`
