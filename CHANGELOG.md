@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format foll
 
 - Dependabot reads `Cargo.toml` again: `orbel` and `orbel-console` are written in `[dependencies]`, no longer in
   `[workspace.dependencies]`.
+- The skill `orbel-versioning` puts a second version in a module of its own, `products_v2`: `orbel check` refuses the
+  `routes_v2` that it named.
 
 ## [1.0.0] - 2026-12-23
 
