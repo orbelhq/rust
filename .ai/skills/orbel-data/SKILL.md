@@ -44,7 +44,7 @@ stored, whereas a model read with `find` can change before the write.
 ## Migrations
 
 ```bash
-cargo orbel make migration create_products   # database/migrations/0002_create_products.sql
+cargo orbel make migration create_products   # src/database/migrations/0002_create_products.sql
 cargo orbel migrate                          # applies the new files, in order
 cargo orbel migrate status                   # applied or pending
 ```

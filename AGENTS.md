@@ -32,7 +32,7 @@ runs, also after a failure. CI runs the same command. `cargo-llvm-cov` 0.9.4 and
 | Write the OpenAPI 3.1 document | `cargo orbel openapi --output=openapi.json` |
 | Add a domain (a file per role, its migration, its tests) | `cargo orbel make resource Product name:string price:number` |
 | Create the domains of an OpenAPI document (design first) | `cargo orbel make api openapi.json` |
-| Apply the migrations of `database/migrations` | `cargo orbel migrate` (`cargo orbel migrate status` lists them) |
+| Apply the migrations of `src/database/migrations` | `cargo orbel migrate` (`cargo orbel migrate status` lists them) |
 | Write the next migration | `cargo orbel make migration create_posts` |
 | Fill the tables with fake rows | `cargo orbel db seed` |
 | Start the next API version | `cargo orbel version new` |
@@ -113,7 +113,7 @@ skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md) say
 
 `src/main.rs` starts the API and `src/bin/orbel.rs` the command `orbel`. `src/bootstrap/app.rs` sets what every domain
 shares: the middlewares, the limit of each client and the migrations. `src/bootstrap/routes.rs` lists the domains of
-each version, a line each, then the seeds. `database/migrations/` holds the tables, one `.sql` file per change, and
+each version, a line each, then the seeds. `src/database/migrations/` holds the tables, one `.sql` file per change, and
 `src/database/seeds/` the fake rows of `cargo orbel db seed`, a file per domain.
 
 Each domain is a module of `src/`, `src/<domain>.rs`, which exports what the others use. It is flat, one folder with a

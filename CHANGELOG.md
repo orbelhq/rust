@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-alpha.10] - 2026-12-23
+
+With `orbel` 0.1.0-alpha.10.
+
+### Changed
+
+- **Breaking:** the migrations are in `src/database/migrations/`, beside the seeds: one folder holds the database. A
+  project made before moves its files: see the
+  [upgrade guide](https://github.com/orbelhq/rust-framework/blob/0.x/UPGRADE.md).
+
 ## [0.1.0-alpha.9] - 2026-12-23
 
 With `orbel` 0.1.0-alpha.9. The code of a project does not change.

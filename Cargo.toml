@@ -35,9 +35,9 @@ resolver = "3"
 [workspace.dependencies]
 # The Orbel core and its strict rules, at the same exact version: a new version may change the rules. A build holds the
 # features that it names: `postgres` or `mysql` in `orbel` and `orbel-console`, and `mcp` in `orbel` for `.mcp()`.
-orbel = { version = "=0.1.0-alpha.9", features = ["docs"] }
-orbel-check = "=0.1.0-alpha.9"
-orbel-console = { version = "=0.1.0-alpha.9", features = ["mcp"] }
+orbel = { version = "=0.1.0-alpha.10", features = ["docs"] }
+orbel-check = "=0.1.0-alpha.10"
+orbel-console = { version = "=0.1.0-alpha.10", features = ["mcp"] }
 
 # Pinned by orbel-check: every package sets `[lints] workspace = true`.
 [workspace.lints.rust]

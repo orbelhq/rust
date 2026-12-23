@@ -60,7 +60,7 @@ settings of `compose.yaml`.
 | `src/<domain>/service.rs` | The use cases |
 | `src/<domain>/<model>.rs` | The model, with its rules |
 | `tests/feature/` | HTTP tests, run without a server: `api.rs`, and a file per domain |
-| `database/migrations/` | The SQL migrations of `orbel migrate` |
+| `src/database/migrations/` | The SQL migrations of `orbel migrate` |
 | `src/database/seeds/` | The rows of development of `orbel db seed`, a file per domain |
 | `storage/` | The SQLite database, the cache and the uploaded files |
 | `.env.example` | Configuration |
