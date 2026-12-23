@@ -29,7 +29,8 @@ pub(crate) async fn create(
 /// Changes the fields sent, unless `If-Match` names another version of it.
 pub(crate) async fn update(
     State(service): State<UserService>,
-    (Path(id), precondition): (Path<i64>, Precondition),
+    Path(id): Path<i64>,
+    precondition: Precondition,
     Json(params): Json<UpdateParams>,
 ) -> Result<Resource<UserResponse>> {
     let updated = service.update(id, params, precondition.on(UserResponse::from)).await?;

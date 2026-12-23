@@ -52,9 +52,9 @@ runs, also after a failure. CI runs the same command. `cargo-llvm-cov` 0.9.4 and
 | --- | --- |
 | Cyclomatic complexity of a function | 5 |
 | Statements of a function, closures included | 12 |
-| Lines between the braces of a function | 20 |
+| Lines between the braces of a function, but for one that only lists routes | 20 |
 | Nesting of blocks, closures included | 2 |
-| Parameters of a function or a constructor, beside `self` | 3 |
+| Parameters of a function or a constructor, each element of a tuple counted, beside `self` and the extractors of a handler (one that you write counts) | 3 |
 | Vague names (`data`, `item(s)`, `temp`, `tmp`, `helper(s)`, `manager(s)`, `util(s)`, `foo`, `bar`, `baz`), as a whole name or a word of one, `data2` too | 0 |
 | Lines of a file / characters of a line | 300 / 120 |
 | `#[allow]`, `#[expect]`, `#[warn]`, `#[ignore]`, `#[path]`, `#[rustfmt::skip]`, `#[coverage]`, also inside `cfg_attr`; an example marked `ignore`; `macro_rules!`, `include!` | 0 |
@@ -91,9 +91,10 @@ These cannot be checked by a tool; the reviewer refuses the pull request:
   the task did not ask for.
 
 Known blind spots of the tools, left to review: what a macro call holds that is neither an expression nor a block, the
-limits in doctests, branches inside combinators (`map_or`, `and_then`), a branch on the line of another one, a test that
-asserts nothing, a `let _outcome` that drops an error, an index of a map, another name for a thing that a role
-never uses, the code of a git submodule, and a condition that no platform meets.
+limits in doctests, a tuple under the name of a type or inside another type, a type of the project that has the name of
+an extractor, branches inside combinators (`map_or`, `and_then`), a branch on the line of another one, a test that
+asserts nothing, a `let _outcome` that drops an error, an index of a map, another name for a thing that a role never
+uses, the code of a git submodule, and a condition that no platform meets.
 
 ## Parity
 
@@ -155,9 +156,8 @@ and move to the layers when the rules ask for it. Each layer is a module, `domai
 - A route is a value of the list of `routes.rs`: `get("/users/{id}", handlers::show).summary("Show a user")`. The type
   of its parameter is that of the handler: `Path<i64>` is an integer, `Path<Uuid>` a UUID and `Path<String>` a text.
   `.group("/admin", routes)` shares a prefix, `.require_session()` and `.layer(...)`.
-- A handler is one of Axum, an async function of up to three extractors: `State` for the service, then `Path`, `Query`,
-  `Paging` or `Precondition`, and `Json` last. Two of them can share an argument, as `(Path(id), precondition):
-  (Path<i64>, Precondition)`. It returns `Resource`, `Created`, `Accepted`, `Page` or `NoContent`.
+- A handler is one of Axum, an async function of up to five extractors: `State` for the service, then `Path`, `Query`,
+  `Paging` or `Precondition`, and `Json` last. It returns `Resource`, `Created`, `Accepted`, `Page` or `NoContent`.
 - An input derives `Deserialize` and `JsonSchema`: `T` must be sent, `Option<T>` may be missing, `Patch<T>` with
   `#[serde(default)]` tells a missing field from `null`. Its rules are those of `schemars`: `#[schemars(email, url,
   length(min = 3, max = 80), range(min = 1))]`.
