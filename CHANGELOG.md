@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- `DATABASE_TIMEOUT` in `.env.example`: 30 seconds for a statement in PostgreSQL or MySQL. Behind a PgBouncer, set it to
+  `0`: [UPGRADE.md](https://github.com/orbelhq/rust-framework/blob/1.x/UPGRADE.md) of the core says why.
+
+### Changed
+
+- The core moves to [1.2.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.2.0): slow statements, or a network
+  that breaks, no longer hold every connection to the database.
+
 ## [1.1.0] - 2026-12-24
 
 ### Changed
