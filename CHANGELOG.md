@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- `.env.example` shows `DATABASE_READ_URL`, optional: a replica of the database, read only where the code asks for it.
+
+### Changed
+
+- The core moves to [1.4.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.4.0), which can read a replica of the
+  database. A project changes nothing.
+
 ## [1.3.0] - 2026-12-24
 
 ### Changed
