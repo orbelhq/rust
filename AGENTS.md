@@ -34,7 +34,8 @@ runs, also after a failure. CI runs the same command. `cargo-llvm-cov` 0.9.4 and
 | Create the domains of an OpenAPI document (design first) | `cargo orbel make api openapi.json` |
 | Apply the migrations of `src/database/migrations` | `cargo orbel migrate` (`cargo orbel migrate status` lists them) |
 | Write the next migration | `cargo orbel make migration create_posts` |
-| Fill the tables with fake rows | `cargo orbel db seed` |
+| Fill the tables with fake rows | `cargo orbel make seed orders`, `cargo orbel db seed` |
+| Erase the database and apply the migrations again | `cargo orbel db reset` |
 | Start the next API version | `cargo orbel version new` |
 | Show the versions and settings | `cargo orbel about` |
 | Start, follow and stop with Docker | `cargo orbel up`, `cargo orbel logs`, `cargo orbel down` |

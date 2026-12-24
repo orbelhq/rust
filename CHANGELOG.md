@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The core moves to [1.1.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.1.0), which brings
+  `orbel make seed` and `orbel db reset`.
 - The seeds concern the database, not the routes: `src/bootstrap/app.rs` declares them, `.seeds(seeds::users)`. A
   project that declares them in `src/bootstrap/routes.rs` still works.
 - The rules say how a domain calls one in layers: through its service, `service.rs`, which that domain has only when
