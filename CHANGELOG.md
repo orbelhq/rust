@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+### Changed
+
+- The core moves to [1.3.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.3.0): sessions kept in a database
+  answer `503` while it is down, and their expired rows are deleted every hour. On PostgreSQL, a migration that waits
+  for 5 seconds for a table fails: run it again.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
