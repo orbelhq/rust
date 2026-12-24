@@ -112,8 +112,8 @@ skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md) say
 ## Where code goes
 
 `src/main.rs` starts the API and `src/bin/orbel.rs` the command `orbel`. `src/bootstrap/app.rs` sets what every domain
-shares: the middlewares, the limit of each client and the migrations. `src/bootstrap/routes.rs` lists the domains of
-each version, a line each, then the seeds. `src/database/migrations/` holds the tables, one `.sql` file per change, and
+shares: the middlewares, the limit of each client, the migrations and the seeds. `src/bootstrap/routes.rs` lists the
+domains of each version, a line each. `src/database/migrations/` holds the tables, one `.sql` file per change, and
 `src/database/seeds/` the fake rows of `cargo orbel db seed`, a file per domain.
 
 Each domain is a module of `src/`, `src/<domain>.rs`, which exports what the others use. It is flat, one folder with a

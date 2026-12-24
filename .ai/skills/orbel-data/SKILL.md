@@ -92,6 +92,6 @@ rounds.
 ## Seeds
 
 `src/database/seeds/<domain>.rs` creates fake rows through the service, with `seeder.add("products", 20, ...)`, and
-`src/bootstrap/routes.rs` declares it with `.seeds(seeds::products)`. `examples/flat/src/database/seeds/users.rs` is an
+`src/bootstrap/app.rs` declares it with `.seeds(seeds::products)`. `examples/flat/src/database/seeds/users.rs` is an
 example: `src/lib.rs` declares its module. The fake values are `name()`, `email()`, `word()`, `sentence(6)`, `number(1,
 100)`, `boolean()`, `date()` and `pick(&["draft", "published"])`. `cargo orbel db seed` runs them.
