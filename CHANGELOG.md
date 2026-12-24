@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Changed
 
 - The core moves to [1.1.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.1.0), which brings
