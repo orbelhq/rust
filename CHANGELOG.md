@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The seeds concern the database, not the routes: `src/bootstrap/app.rs` declares them, `.seeds(seeds::users)`. A
+  project that declares them in `src/bootstrap/routes.rs` still works.
+
 ### Fixed
 
 - Dependabot reads `Cargo.toml` again: `orbel` and `orbel-console` are written in `[dependencies]`, no longer in

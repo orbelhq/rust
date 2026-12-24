@@ -48,8 +48,8 @@ settings of `compose.yaml`.
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
-| `src/bootstrap/app.rs` | What every domain shares: the middlewares, the limit of each client, the migrations |
-| `src/bootstrap/routes.rs` | The domains of each version, a line each, then the seeds |
+| `src/bootstrap/app.rs` | What every domain shares: the middlewares, the limit of each client, the migrations, the seeds |
+| `src/bootstrap/routes.rs` | The domains of each version, a line each |
 | `src/<domain>.rs` | The files of a domain, and what the other domains use of it |
 | `src/<domain>/routes.rs` | Its endpoints |
 | `src/<domain>/handlers.rs` | What answers each of them |
