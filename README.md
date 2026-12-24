@@ -156,7 +156,9 @@ could not write, and why.
 | --- | --- |
 | `cargo orbel make resource Product name:string price:number` | Create a domain, its migration and its tests |
 | `cargo orbel migrate` | Apply the migrations not applied yet |
+| `cargo orbel make seed orders` | Create a file of fake rows, and the line that runs it |
 | `cargo orbel db seed` | Fill the tables with fake rows |
+| `cargo orbel db reset` | Erase the whole database, then apply the migrations again, on a development machine only |
 | `cargo orbel make api openapi.json` | Create the domains of an OpenAPI document |
 | `cargo orbel routes` | List the routes |
 | `cargo orbel check` | Run the checks and the tests, as CI does |

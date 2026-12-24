@@ -91,7 +91,9 @@ rounds.
 
 ## Seeds
 
-`src/database/seeds/<domain>.rs` creates fake rows through the service, with `seeder.add("products", 20, ...)`, and
-`src/bootstrap/app.rs` declares it with `.seeds(seeds::products)`. `examples/flat/src/database/seeds/users.rs` is an
-example: `src/lib.rs` declares its module. The fake values are `name()`, `email()`, `word()`, `sentence(6)`, `number(1,
-100)`, `boolean()`, `date()` and `pick(&["draft", "published"])`. `cargo orbel db seed` runs them.
+`cargo orbel make seed products` writes `src/database/seeds/products.rs`, declares its module in `src/lib.rs` and adds
+`.seeds(seeds::products)` in `src/bootstrap/app.rs`. It creates fake rows through the service, with
+`seeder.add("products", 20, ...)`. A seed comes after those whose rows it names.
+`examples/flat/src/database/seeds/users.rs` is an example. The fake values are `name()`, `email()`, `word()`,
+`sentence(6)`, `number(1, 100)`, `boolean()`, `date()` and `pick(&["draft", "published"])`. `cargo orbel db seed` runs
+them all, in the order of those calls; `cargo orbel db reset` erases the database and applies the migrations again.
