@@ -54,5 +54,9 @@ https://github.com/orbelhq/rust/tree/1.x/examples/layered.
 4. `http/`: the routes, the handlers, the params and the response.
 5. `module.rs`: `routes(app)` gives the adapter to the routes, and `impl From<OrderError> for Problem` gives a status to
    each error. List it in `src/bootstrap/routes.rs`: `.version(1, orders::routes)`.
+6. To call another domain, a use case asks for a port, such as the trait `Prices`. Its adapter, in `infrastructure/`,
+   holds the `ProductService`, and `module.rs` builds it: `ProductService::new(app.storage())`.
+7. `service.rs`, only when another domain calls this one: `OrderService::new(storage)` builds the adapters and gives the
+   use cases that the others may call. `src/orders.rs` exports it.
 
 Each layer is a module, `domain.rs` beside `domain/`, which exports what the next one uses.

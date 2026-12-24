@@ -135,13 +135,14 @@ and move to the layers when the rules ask for it. Each layer is a module, `domai
 | --- | --- | --- |
 | `domain` | The entities, their rules, their errors, and the ports: plain Rust | Anything but its own files, what computes in the standard library, and `thiserror` for the text of its errors |
 | `application` | The use cases, a function each | `infrastructure`, `http`, the storage, HTTP, `tokio`, the files, the cache |
-| `infrastructure` | The adapters of the ports: the tables, the clients of other APIs | `http` |
+| `infrastructure` | The adapters of the ports: the tables, the clients of other APIs, the service of another domain | `http` |
 | `http` | The routes, the handlers, the params and the response | `infrastructure`, the storage |
 | `module` | `routes(app)`, which binds each port to its adapter, and the answer to the errors of the domain, `impl From<OrderError> for Problem` | The routes and the storage of another domain |
+| `service` | Only when another domain calls this one: `OrderService::new(storage)`, the use cases that it may call | `http` |
 
-- Another domain is reached through its service, the params that it takes and its model, which `src/<domain>.rs`
-  exports. A service holds that of the other, `ProductService::new(storage)`. It never reads the table of another
-  domain. A seed does the same.
+- Another domain, flat or in layers, is reached through its service, the params that it takes and its model, which
+  `src/<domain>.rs` exports. A service holds that of the other, `ProductService::new(storage)`. It never reads the
+  table of another domain. A seed does the same.
 - A domain may add a file for a role of its own, such as the client of another API: `src/orders/payments.rs`. Nothing
   is written in advance: no empty file, second model, trait with one implementation or event without a need.
 - Dependencies are explicit: `.with_state(UserService::new(app.storage()))` in `routes`. A setting of the project is a
