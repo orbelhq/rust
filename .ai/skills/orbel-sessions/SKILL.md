@@ -54,8 +54,8 @@ Ok(account.filter(|_| is_right))
 - `start` takes the name of the account, here its id. When a password changes or an account closes,
   `sessions.end_all(&id.to_string()).await?` ends its sessions on every device.
 - The files of the cache serve one server. For several behind a load balancer, give the `App` a store that they share, in
-  `src/bootstrap/app.rs`: `app.session_store(store)`, where `store` is `DatabaseSessions::new(app.storage())` for the database, whose documentation has the
-  migration and the task that deletes the expired rows, or `tower-sessions-redis-store` for Redis.
+  `src/bootstrap/app.rs`: `app.session_store(store)`, where `store` is `DatabaseSessions::new(app.storage())` for the database, whose
+  documentation has the migration, or `tower-sessions-redis-store` for Redis.
 - For a browser, `SESSION_COOKIE=true`: answer the header `Set-Cookie` of `sessions.cookie(&session)`, as
   `Ok(([(header::SET_COOKIE, cookie)], Resource(...)))`, and give `session.csrf_token()` in the body; the browser sends it
   in `X-CSRF-Token` on every `POST`, `PUT`, `PATCH` and `DELETE`. On sign-out, answer `sessions.expired_cookie()`.
