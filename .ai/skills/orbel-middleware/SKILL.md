@@ -13,10 +13,12 @@ A middleware is a layer of [tower](https://docs.rs/tower). The first one declare
 | Some routes | `.layer(...)` on their `Routes`, or on a group, in `src/<domain>/routes.rs` |
 | One route | `.layer(...)` on the route |
 
-- Rate limit: `Throttle::new(60, Duration::from_mins(1))` answers `429` with `Retry-After`; a stricter one for a sign-in:
-  `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests, unless `Throttle::shared` gives
-  them a `RateCounter` of yours on a store that they share, such as Redis. Behind a load balancer,
-  `TRUSTED_PROXIES=10.0.0.0/8` in `.env` counts each client by its address from `X-Forwarded-For`.
+- Rate limit: `Throttle::new(60, Duration::from_mins(1))` answers `429` with `Retry-After`; a stricter one for a
+  sign-in: `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests, unless `Throttle::shared`
+  gives them a `RateCounter` of yours on a store that they share, such as Redis: then add
+  `.checks(move || login.clone().check())` to the `App`, so that `GET /ready` answers `503` while this store is down.
+  Behind a load balancer, `TRUSTED_PROXIES=10.0.0.0/8` in `.env` counts each client by its address from
+  `X-Forwarded-For`.
 - Browsers of other origins: `orbel::cors([HeaderValue::from_static("https://app.example.com")])`, with
   `.allow_credentials(true)` when that site signs in with the cookie.
 

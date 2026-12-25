@@ -34,6 +34,7 @@ impl Model for OrderRow {
     type Id = String;
 
     const TABLE: &'static str = "orders";
+    const COLUMNS: &'static [&'static str] = &["customer", "lines", "status", "version"];
 
     fn id(&self) -> &String {
         &self.id

@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-25
+
+### Changed
+
+- The core moves to [1.5.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.5.0). In a project that exists, add
+  `COLUMNS` under the `TABLE` of each model, with its columns but the id, so that a migration can add a column while the
+  API runs: `const COLUMNS: &'static [&'static str] = &["email", "active"];`. The examples and the skills show it.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added
