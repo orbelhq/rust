@@ -17,9 +17,10 @@ The service of a domain opens its table: `Table::new(storage)`, a `Table<Product
 | `delete(id, check)` | Removes a row, once the check accepts it |
 
 An unknown id is a `StoreError::NotFound`, answered with `404`. The model derives `sqlx::FromRow`, and its `Model` names
-the table, gives its id and the value of each column but the id. An `i64` is numbered by the database; with `type Id =
-String`, the domain gives the id, such as a UUID. A `UNIQUE` constraint of the migration answers `422` on its field
-when the value is taken.
+the table and, in `COLUMNS`, each column but the id, and gives its id and the value of these columns. Without `COLUMNS`,
+the model reads every column, and a migration that adds one while the API runs makes some requests fail. An `i64` is
+numbered by the database; with `type Id = String`, the domain gives the id, such as a UUID. A `UNIQUE` constraint of the
+migration answers `422` on its field when the value is taken.
 
 A business rule is a method of the model, in `<model>.rs`. It changes the model, or refuses, answered with `409`:
 
@@ -63,10 +64,13 @@ A query that `select()` cannot write goes in the service, through the pool of sq
 MySQL, `$1` on PostgreSQL:
 
 ```rust
-sqlx::query_as::<_, Product>("SELECT * FROM products WHERE price <= ? LIMIT 20").bind(highest).fetch_all(pool).await
+let sql = "SELECT id, name, price FROM products WHERE price <= ? LIMIT 20";
+
+sqlx::query_as::<_, Product>(sql).bind(highest).fetch_all(pool).await
 ```
 
-Paginate every list, and never query inside a loop: read the rows with one `JOIN`.
+Name the columns that you read, never `*`, for the same reason. Paginate every list, and never query inside a loop: read
+the rows with one `JOIN`.
 
 ## Several tables at once
 

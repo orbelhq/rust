@@ -222,9 +222,10 @@ The routes that `cargo orbel make resource` writes are open to anyone: protect t
 on a server, set `APP_HOSTS`, and run `orbel migrate` before each new version of the API. Each client may send 60
 requests a minute, as `src/bootstrap/app.rs` says. Behind a proxy, set `TRUSTED_PROXIES`: otherwise every client shares
 the limit of the proxy address. `GET /health` answers while the API runs, and `GET /ready` answers `503` while its
-database is down, for a load balancer. When the API stops, the requests in flight get `SHUTDOWN_TIMEOUT` seconds, 10 by
-default: give the orchestrator a little more. `WRITE_TIMEOUT`, 60 seconds, stops a handler that takes too long, with a
-`503`: answer `Accepted` for work that lasts longer.
+database is down, for a load balancer. It stays at `200`, with `"database":"read_only"`, while the database only reads.
+When the API stops, the requests in flight get `SHUTDOWN_TIMEOUT` seconds, 10 by default: give the orchestrator a little
+more. `WRITE_TIMEOUT`, 60 seconds, stops a handler that takes too long, with a `503`: answer `Accepted` for work that
+lasts longer.
 
 ## Documentation
 

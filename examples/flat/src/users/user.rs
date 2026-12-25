@@ -27,6 +27,7 @@ impl Model for User {
     type Id = i64;
 
     const TABLE: &'static str = "users";
+    const COLUMNS: &'static [&'static str] = &["email", "name", "active"];
 
     fn id(&self) -> &i64 {
         &self.id
