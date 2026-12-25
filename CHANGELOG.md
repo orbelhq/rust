@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-25
+
+### Changed
+
+- The core moves to [1.5.1](https://github.com/orbelhq/rust-framework/releases/tag/v1.5.1). The API gives up on a database
+  that froze 5 seconds after `DATABASE_TIMEOUT`, and answers `503`. A project changes nothing, unless it writes to MySQL
+  for longer than that: see [UPGRADE.md](https://github.com/orbelhq/rust-framework/blob/1.x/UPGRADE.md).
+
 ## [1.5.0] - 2026-12-25
 
 ### Changed

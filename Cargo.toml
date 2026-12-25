@@ -13,8 +13,8 @@ default-run = "app"
 # The Orbel core, at the exact version of `orbel-check` below. A build holds the features that it names: `postgres` or
 # `mysql` in `orbel` and `orbel-console`, and `mcp` in `orbel` for `.mcp()`. Both are written here and not in
 # `[workspace.dependencies]`: Dependabot does not read a root package that inherits a dependency.
-orbel = { version = "=1.5.0", features = ["docs"] }
-orbel-console = { version = "=1.5.0", features = ["mcp"] }
+orbel = { version = "=1.5.1", features = ["docs"] }
+orbel-console = { version = "=1.5.1", features = ["mcp"] }
 schemars = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
@@ -37,7 +37,7 @@ resolver = "3"
 
 [workspace.dependencies]
 # The strict rules, at the exact version of the core above: a new version may change the rules.
-orbel-check = "=1.5.0"
+orbel-check = "=1.5.1"
 
 # Pinned by orbel-check: every package sets `[lints] workspace = true`.
 [workspace.lints.rust]
