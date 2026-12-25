@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-25
+
+### Changed
+
+- The core moves to [1.5.2](https://github.com/orbelhq/rust-framework/releases/tag/v1.5.2). The API goes on, and stops on
+  a `SIGTERM`, once nobody reads its log any more. A project changes nothing.
+
 ## [1.5.1] - 2026-12-25
 
 ### Changed
