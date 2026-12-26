@@ -17,6 +17,7 @@ A middleware is a layer of [tower](https://docs.rs/tower). The first one declare
   sign-in: `Throttle::new(5, Duration::from_mins(1))`. Each process counts its own requests, unless `Throttle::shared`
   gives them a `RateCounter` of yours on a store that they share, such as Redis: then add
   `.checks(move || login.clone().check())` to the `App`, so that `GET /ready` answers `503` while this store is down.
+  A counter on a table has a file of its own in `src/`, and `src/bootstrap/app.rs` gives it `app.storage()`.
   Behind a load balancer, `TRUSTED_PROXIES=10.0.0.0/8` in `.env` counts each client by its address from
   `X-Forwarded-For`.
 - Browsers of other origins: `orbel::cors([HeaderValue::from_static("https://app.example.com")])`, with

@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-26
+
+### Changed
+
+- The core moves to [1.6.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.6.0), whose strict rules refuse the
+  storage wherever a layer has none. The API runs as before; `cargo xtask check` may refuse code that it let through:
+  [UPGRADE.md](https://github.com/orbelhq/rust-framework/blob/1.x/UPGRADE.md) says what to move.
+- The rules and the skills say where the storage has no place, and that `http` calls a use case, never a port.
+
 ## [1.5.2] - 2026-12-25
 
 ### Changed
