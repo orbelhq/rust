@@ -127,7 +127,7 @@ file per role. `cargo orbel make resource` writes it, and the strict rules hold 
 | `params.rs` | What a client sends: a struct per route, its rules in attributes | HTTP, the storage, any other role |
 | `response.rs` | `UserResponse`, the public JSON | HTTP, the storage, the service |
 | `service.rs` | `UserService`, the use cases on its table, which every other domain goes through | HTTP, the response |
-| `<model>.rs` | The model: what is stored, and the rules that it keeps by itself | HTTP, any other role |
+| `<model>.rs` | The model: what is stored, and the rules that it keeps by itself | HTTP, the storage, any other role |
 
 A domain whose rules weigh more than its storage is written in layers instead, as `examples/layered/` shows. Start flat,
 and move to the layers when the rules ask for it. Each layer is a module, `domain.rs` beside `domain/`:
@@ -137,8 +137,8 @@ and move to the layers when the rules ask for it. Each layer is a module, `domai
 | `domain` | The entities, their rules, their errors, and the ports: plain Rust | Anything but its own files, what computes in the standard library, and `thiserror` for the text of its errors |
 | `application` | The use cases, a function each | `infrastructure`, `http`, the storage, HTTP, `tokio`, the files, the cache |
 | `infrastructure` | The adapters of the ports: the tables, the clients of other APIs, the service of another domain | `http` |
-| `http` | The routes, the handlers, the params and the response | `infrastructure`, the storage |
-| `module` | `routes(app)`, which binds each port to its adapter, and the answer to the errors of the domain, `impl From<OrderError> for Problem` | The routes and the storage of another domain |
+| `http` | The routes, the handlers, the params and the response | `infrastructure`, the storage, a method of a port: it calls a use case |
+| `module` | `routes(app)`, which binds each port to its adapter, and the answer to the errors of the domain, `impl From<OrderError> for Problem` | The routes and the storage of another domain, a table: it gives the storage to the adapter |
 | `service` | Only when another domain calls this one: `OrderService::new(storage)`, the use cases that it may call | `http` |
 
 - Another domain, flat or in layers, is reached through its service, the params that it takes and its model, which

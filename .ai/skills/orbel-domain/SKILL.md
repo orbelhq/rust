@@ -51,7 +51,7 @@ https://github.com/orbelhq/rust/tree/1.x/examples/layered.
 2. `application/`: a function for each use case, `pay_order(orders, id, read)`, that receives the port.
 3. `infrastructure/`: the adapter of the port, on a table or another API. `Table::change` gives back the error of the
    rule in `Changed::Refused`.
-4. `http/`: the routes, the handlers, the params and the response.
+4. `http/`: the routes, the handlers, the params and the response. A handler calls a use case, never the port.
 5. `module.rs`: `routes(app)` gives the adapter to the routes, and `impl From<OrderError> for Problem` gives a status to
    each error. List it in `src/bootstrap/routes.rs`: `.version(1, orders::routes)`.
 6. To call another domain, a use case asks for a port, such as the trait `Prices`. Its adapter, in `infrastructure/`,
