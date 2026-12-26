@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-26
+
+### Fixed
+
+- The core moves to [1.6.1](https://github.com/orbelhq/rust-framework/releases/tag/v1.6.1): with SQLite, the writes wait in the
+  order in which they came. Under many writes at once, one could wait for seconds behind those that came later, then
+  answer `503`.
+
 ## [1.6.0] - 2026-12-26
 
 ### Changed
