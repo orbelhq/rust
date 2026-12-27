@@ -15,7 +15,7 @@ The first word is the name of the model in PascalCase, then come its fields, 16 
 
 | File | Holds |
 | --- | --- |
-| `src/products.rs` | The modules of the domain, and the `pub(crate) use` of what the others use |
+| `src/products.rs` | The modules of the domain, and the `pub(crate) use` of its routes and of what the others use |
 | `src/products/routes.rs` | `routes(app)`: the list of its endpoints |
 | `src/products/handlers.rs` | What answers each route |
 | `src/products/params.rs` | `ListParams`, `CreateParams` and `UpdateParams`: what a client sends |
@@ -25,8 +25,8 @@ The first word is the name of the model in PascalCase, then come its fields, 16 
 | `src/database/migrations/<number>_create_products.sql` | Its table |
 | `tests/feature/products.rs` | The tests that call its routes as a client does |
 
-It declares the domain in `src/lib.rs` and its test in `tests/feature/main.rs`, and adds `.version(1, products::routes)`
-to `src/bootstrap/routes.rs`, in the last version. Then add the bounds of each field to `params.rs`, a `UNIQUE`
+It declares the domain in `src/lib.rs` and its test in `tests/feature/main.rs`. Orbel finds the domain, and serves
+the `routes` that it exports under `/v1` and each later version. Then add the bounds of each field to `params.rs`, a `UNIQUE`
 constraint to the migration where one is needed, and run `cargo orbel check`.
 
 Design first: when the contract is already an OpenAPI document in JSON, `cargo orbel make api openapi.json` writes a
@@ -53,7 +53,7 @@ https://github.com/orbelhq/rust/tree/1.x/examples/layered.
    rule in `Changed::Refused`.
 4. `http/`: the routes, the handlers, the params and the response. A handler calls a use case, never the port.
 5. `module.rs`: `routes(app)` gives the adapter to the routes, and `impl From<OrderError> for Problem` gives a status to
-   each error. List it in `src/bootstrap/routes.rs`: `.version(1, orders::routes)`.
+   each error. `src/orders.rs` exports the first one: `pub(crate) use module::routes;`.
 6. To call another domain, a use case asks for a port, such as the trait `Prices`. Its adapter, in `infrastructure/`,
    holds the `ProductService`, and `module.rs` builds it: `ProductService::new(app.storage())`.
 7. `service.rs`, only when another domain calls this one: `OrderService::new(storage)` builds the adapters and gives the

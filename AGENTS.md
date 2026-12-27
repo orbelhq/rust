@@ -112,17 +112,22 @@ skeletons](https://github.com/orbelhq/.github/blob/main/parity/skeletons.md) say
 
 ## Where code goes
 
-`src/main.rs` starts the API and `src/bin/orbel.rs` the command `orbel`. `src/bootstrap/app.rs` sets what every domain
-shares: the middlewares, the limit of each client, the migrations and the seeds. `src/bootstrap/routes.rs` lists the
-domains of each version, a line each. `src/database/migrations/` holds the tables, one `.sql` file per change, and
-`src/database/seeds/` the fake rows of `cargo orbel db seed`, a file per domain.
+`src/main.rs` starts the API and `src/bin/orbel.rs` the command `orbel`. `src/bootstrap/app.rs` holds what the project
+adds to Orbel: the middlewares, the limit of each client, the migrations, the seeds and the versions.
+`src/database/migrations/` holds the tables, one `.sql` file per change, and `src/database/seeds/` the fake rows of
+`cargo orbel db seed`, a file per domain.
 
-Each domain is a module of `src/`, `src/<domain>.rs`, which exports what the others use. It is flat, one folder with a
-file per role. `cargo orbel make resource` writes it, and the strict rules hold each file to its role:
+Each domain is a module of `src/`, `src/<domain>.rs`, that `src/lib.rs` declares. Orbel finds it when the crate is
+compiled, `orbel::project!()`, and serves the `routes` that it exports; it exports what the other domains use too. No
+list names it, and `src/bootstrap/` uses nothing of a domain but its errors and its `webhooks`, a function that gives
+its routes without a version: `app.routes(payments::webhooks)`.
+
+A domain is flat, one folder with a file per role. `cargo orbel make resource` writes it, and the strict rules hold each
+file to its role:
 
 | File | Holds | Never uses |
 | --- | --- | --- |
-| `routes.rs` | `routes(app)`: its endpoints | The storage, but to build the service |
+| `routes.rs` | `routes(app)`: its endpoints, and `routes_v2(app)` those of version 2 when it changes them | The storage, but to build the service |
 | `handlers.rs` | What answers each route: it calls the service and gives the response | The storage |
 | `params.rs` | What a client sends: a struct per route, its rules in attributes | HTTP, the storage, any other role |
 | `response.rs` | `UserResponse`, the public JSON | HTTP, the storage, the service |

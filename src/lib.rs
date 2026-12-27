@@ -1,8 +1,8 @@
 //! A JSON API built with Orbel for Rust.
 //!
-//! `bootstrap/app.rs` sets what every domain shares, and `bootstrap/routes.rs` lists the domains of each version. Each
-//! domain is a module of this crate, that `cargo orbel make resource` declares here.
+//! Each domain is a module of this crate, that `cargo orbel make resource` declares here. Orbel finds it, and serves
+//! the routes that it exports. `bootstrap/app.rs` holds what the project adds.
 
 mod bootstrap;
 
-pub use bootstrap::api;
+orbel::project!();

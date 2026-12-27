@@ -1,6 +1,5 @@
-//! What starts the API: what every domain shares, then the domains of each version.
+//! What the project adds to Orbel.
 
 mod app;
-mod routes;
 
-pub use routes::api;
+pub(crate) use app::configure;

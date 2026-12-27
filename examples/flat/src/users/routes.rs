@@ -3,7 +3,7 @@ use orbel::{App, Routes, delete, get, patch, post};
 use super::handlers;
 use super::service::UserService;
 
-/// The routes of the users: `src/bootstrap/routes.rs` lists them in a version.
+/// The routes of the users: `src/users.rs` exports them, and Orbel serves them.
 ///
 /// They are an example, open to anyone: before you put the API online, protect those that change something with
 /// `.require_session()`, or remove them.

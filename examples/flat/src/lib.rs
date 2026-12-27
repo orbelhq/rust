@@ -11,4 +11,4 @@ mod database {
     }
 }
 
-pub use bootstrap::api;
+orbel::project!();

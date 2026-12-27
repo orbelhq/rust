@@ -3,4 +3,4 @@
 mod bootstrap;
 mod orders;
 
-pub use bootstrap::api;
+orbel::project!();

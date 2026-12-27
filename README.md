@@ -48,9 +48,9 @@ settings of `compose.yaml`.
 | --- | --- |
 | `src/main.rs` | The start of the API, with the settings of `.env` and the environment |
 | `src/bin/orbel.rs` | The commands of the project |
-| `src/bootstrap/app.rs` | What every domain shares: the middlewares, the limit of each client, the migrations, the seeds |
-| `src/bootstrap/routes.rs` | The domains of each version, a line each |
-| `src/<domain>.rs` | The files of a domain, and what the other domains use of it |
+| `src/lib.rs` | The modules of the domains, that Orbel finds and serves |
+| `src/bootstrap/app.rs` | What the project adds to Orbel: the middlewares, the limit of each client, the migrations, the seeds, the versions |
+| `src/<domain>.rs` | The files of a domain, its routes, and what the other domains use of it |
 | `src/<domain>/routes.rs` | Its endpoints |
 | `src/<domain>/handlers.rs` | What answers each of them |
 | `src/<domain>/params.rs` | What a client may send, validated |
@@ -142,8 +142,8 @@ cargo orbel make resource Product name:string price:number
 cargo orbel migrate
 ```
 
-This writes the domain `src/products/`, its migration and its tests, and adds its routes to the last version of
-`src/bootstrap/routes.rs`. A field is a `string`, `email`, `url`, `uuid`, `date`, `datetime`, `integer`, `number` or
+This writes the domain `src/products/`, its migration and its tests, and Orbel serves it under `/v1`: nothing else lists
+it. A field is a `string`, `email`, `url`, `uuid`, `date`, `datetime`, `integer`, `number` or
 `boolean`.
 
 When the API is designed first, `cargo orbel make api openapi.json` writes the same domain for each `POST /v1/products`

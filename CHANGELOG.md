@@ -6,9 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-
 ### Changed
 
+- **Breaking:** Orbel finds the domains of `src/`, and serves the `routes` that each one exports. `src/bootstrap/routes.rs`
+  is gone, and `src/bootstrap/app.rs` has a function `configure` for what the project adds. A project that exists follows
+  the [upgrade guide](https://github.com/orbelhq/rust-framework/blob/main/UPGRADE.md).
 - The skill `orbel-endpoint` publishes a product with `PUT /products/{id}/publication`, where its example had a verb in the
   path, and says that a path names a thing.
 
