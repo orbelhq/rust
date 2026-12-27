@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
+### Changed
+
+- The core moves to [1.7.0](https://github.com/orbelhq/rust-framework/releases/tag/v1.7.0), and the project and its image to
+  Rust 1.98.1. With 1.97, a build could fail on macOS 27, with the error `mis-aligned LINKEDIT`. A project that exists
+  follows the [upgrade guide](https://github.com/orbelhq/rust-framework/blob/1.x/UPGRADE.md).
+
 ## [1.6.1] - 2026-12-26
 
 ### Fixed
