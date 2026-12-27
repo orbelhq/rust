@@ -10,8 +10,9 @@ description: Add or change an endpoint of an Orbel Rust API. Use when adding a r
 2. The use case in `service.rs`: `pub(crate) async fn publish(&self, id: i64, params: PublishParams) -> Result<Product,
    StoreError>`.
 3. The handler in `handlers.rs`, an async function of up to five extractors, the body last.
-4. The route, in the list of `routes.rs`: `post("/products/{id}/publish", handlers::publish).summary("Publish a
+4. The route, in the list of `routes.rs`: `put("/products/{id}/publication", handlers::publish).summary("Publish a
    product")`. The types of the handler give the input and the output to the OpenAPI document.
+   A path names a thing, never an action: `PUT` a `publication`, not `POST` to `publish`.
 5. A test in `tests/feature/<domain>.rs`, then `cargo orbel check`.
 
 | Read | With |

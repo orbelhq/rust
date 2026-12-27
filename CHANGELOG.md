@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+
+### Changed
+
+- The skill `orbel-endpoint` publishes a product with `PUT /products/{id}/publication`, where its example had a verb in the
+  path, and says that a path names a thing.
+
 ## [1.7.0] - 2026-12-27
 
 ### Changed
