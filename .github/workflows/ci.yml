@@ -30,24 +30,42 @@ jobs:
       - name: Rust
         run: rustup toolchain install
 
+      # The compiled dependencies, by Cargo.lock and version of Rust; the crates of the repository are always rebuilt.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # The binaries that their authors publish, checked against the checksums of the action.
       - name: Tools of the check
-        run: cargo install --locked cargo-audit@0.23.0 cargo-llvm-cov@0.9.4
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit@0.23.0,cargo-llvm-cov@0.9.4
+          fallback: none
 
       # The same command as on a laptop and in the pre-push hook.
       - name: cargo xtask check
         run: cargo xtask check
 
-  single-commit:
-    name: Single commit
-    if: github.event_name == 'pull_request'
+  # Only for the skeleton itself: a project made from it deletes this job with examples/.
+  examples:
+    name: Examples
+    if: github.repository == 'orbelhq/rust'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
-      - name: The pull request holds exactly one commit
-        env:
-          COMMITS: ${{ github.event.pull_request.commits }}
-        run: |
-          if [ "$COMMITS" -ne 1 ]; then
-            echo "::error::Squash this pull request into one commit (it has $COMMITS)."
-            exit 1
-          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Tools of the check
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit@0.23.0,cargo-llvm-cov@0.9.4
+          fallback: none
+
+      # Each example is a project of its own: the skeleton with its files over it.
+      - name: Check the examples
+        run: sh scripts/examples.sh

@@ -1,0 +1,8 @@
+{
+    "mcpServers": {
+        "orbel": {
+            "command": "cargo",
+            "args": ["run", "--quiet", "--bin", "orbel", "--", "mcp"]
+        }
+    }
+}
