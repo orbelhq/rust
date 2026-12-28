@@ -9,9 +9,6 @@
 
 ## About Orbel
 
-> [!IMPORTANT]
-> Orbel is under active development: some of what this page describes is not available yet.
-
 Orbel is an open source framework for JSON APIs that run in production. This repository is the starting point of your
 API in Rust: a small project that belongs to you, where you only write your business code. The technical part is in the
 [core](https://github.com/orbelhq/rust-framework), which you install and never edit. With Orbel:
