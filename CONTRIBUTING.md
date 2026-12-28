@@ -8,6 +8,8 @@ an API.
 - **Say what is unclear, or missing for your project.** Open an [issue](https://github.com/orbelhq/php-framework/issues)
   and say that it is about the Rust skeleton. All issues go there, whatever the repository.
 - **Send a change.** Open an issue before you write the code, so that we agree on the design first.
+  The [shared guide](https://github.com/orbelhq/.github/blob/main/CONTRIBUTING.md#send-a-change) then gives the steps,
+  from your fork to the merge.
 - **Help with what runs the API.** Read the
   [guide of the core](https://github.com/orbelhq/rust-framework/blob/HEAD/CONTRIBUTING.md).
 
