@@ -33,7 +33,9 @@ The project includes instructions for AI agents. They read your rules, write the
 
 ## Contributing
 
-Thank you for considering contributing to Orbel! The [contribution guide](CONTRIBUTING.md) explains how to help.
+Thank you for considering contributing to Orbel! The
+[contribution guide](https://github.com/orbelhq/.github/blob/main/CONTRIBUTING.md) explains how to
+help, and what we expect from a change.
 
 ## Code of Conduct
 
