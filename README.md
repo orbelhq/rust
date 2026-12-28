@@ -17,7 +17,7 @@ API in Rust: a small project that belongs to you, where you only write your busi
 [core](https://github.com/orbelhq/rust-framework), which you install and never edit. With Orbel:
 
 - Each part of your business, such as orders or products, has its own folder.
-- In that folder, a page lists the rules in plain language, and the code follows them.
+- A test protects each limit and each refusal, so you see when a change breaks one.
 - Every file has a fixed place, so you always know where to look.
 - A new project starts without installing a database. You can move to MySQL or PostgreSQL later, with one setting.
 - You only get the features you turn on.
@@ -29,7 +29,7 @@ The documentation lives on [orbelhq.com](https://orbelhq.com).
 
 ## Building with AI Agents
 
-The project includes instructions for AI agents. They read your rules, write the code, and run the same checks as you.
+The project includes instructions for AI agents. They read your project, write the code, and run the same checks as you.
 
 ## Contributing
 
